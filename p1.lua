@@ -134,7 +134,7 @@ if not jogoCompativel then
         Position = UDim2.new(0, 27, 0, 163),
         Size = UDim2.new(1, -54, 0, 39),
         BackgroundTransparency = 1,
-        Text = "O RD4X Hub ainda não oferece suporte\npara esta experiência",
+        Text = "O Rd4X ainda não oferece suporte\npara esta experiência",
         TextColor3 = CINZA,
         TextSize = 11,
         Font = Enum.Font.Gotham,
@@ -259,20 +259,20 @@ _G.RD4X_Loading_Completo  = false
 _G.RD4X_BolhasAtivas      = true
 _G.RD4X_BordaPulsando     = true
 
-local COR_FUNDO      = Color3.fromRGB(18, 18, 22)
-local COR_SIDEBAR    = Color3.fromRGB(22, 22, 26)
-local COR_SECUNDARIA = Color3.fromRGB(28, 28, 34)
-local COR_TEXTO      = Color3.fromRGB(240, 240, 245)
-local COR_TEXTO_CINZA= Color3.fromRGB(140, 140, 150)
+-- ✅ DEPOIS (mesma paleta da loading)
+local COR_FUNDO      = Color3.fromRGB(13, 13, 17)     -- #0D0D11  (FUNDO da loading)
+local COR_SIDEBAR    = Color3.fromRGB(18, 18, 22)     -- #121216  (entre fundo e card)
+local COR_SECUNDARIA = Color3.fromRGB(23, 23, 29)     -- #17171D  (CARD da loading)
+local COR_TEXTO      = Color3.fromRGB(238, 236, 239)  -- #EEECEF  (TEXTO da loading)
+local COR_TEXTO_CINZA= Color3.fromRGB(151, 148, 157)  -- #97949D  (CINZA da loading)
 local COR_VERDE      = Color3.fromRGB(46, 204, 113)
-local COR_BORDA      = Color3.fromRGB(40, 40, 48)
-local COR_VERMELHO   = Color3.fromRGB(220, 20, 60) -- Cor Hub
-
-local TRANSP_FUNDO       = 0.25
-local TRANSP_SIDEBAR     = 0.35
-local TRANSP_CARDS       = 0.45
-local TRANSP_INPUT       = 0.55
-local TRANSP_BOTAO_VERDE = 0.35
+local COR_BORDA      = Color3.fromRGB(48, 46, 53)     -- #302E35  (BORDA da loading)
+local COR_VERMELHO   = Color3.fromRGB(126, 42, 61)    -- #7E2A3D  (VINHO da loading)
+local TRANSP_FUNDO       = 0
+local TRANSP_SIDEBAR     = 0
+local TRANSP_CARDS       = 0
+local TRANSP_INPUT       = 0
+local TRANSP_BOTAO_VERDE = 0
 
 _G.RD4X_COR_FUNDO = COR_FUNDO
 _G.RD4X_COR_SIDEBAR = COR_SIDEBAR
@@ -410,8 +410,9 @@ end)
 BotaoFlutuante.MouseEnter:Connect(function()
     TweenService:Create(BotaoFlutuante, TweenInfo.new(0.15), {BackgroundTransparency = 0, Size = UDim2.new(0, 50, 0, 50), Position = BotaoFlutuante.Position - UDim2.new(0, 2, 0, 2)}):Play()
 end)
+-- ✅ DEPOIS
 BotaoFlutuante.MouseLeave:Connect(function()
-    TweenService:Create(BotaoFlutuante, TweenInfo.new(0.15), {BackgroundTransparency = 0.15, Size = UDim2.new(0, 46, 0, 46)}):Play()
+    TweenService:Create(BotaoFlutuante, TweenInfo.new(0.15), {BackgroundTransparency = 0, Size = UDim2.new(0, 46, 0, 46)}):Play()
 end)
 
 -- Janela Principal
@@ -683,7 +684,7 @@ end)
 local BolhasContainer = Instance.new("Frame", MainFrame)
 BolhasContainer.Name = "BolhasContainer"
 BolhasContainer.Size = UDim2.new(1, 0, 1, 0)
-BolhasContainer.BackgroundTransparency = 0.5
+BolhasContainer.BackgroundTransparency = 1
 BolhasContainer.ClipsDescendants = true
 BolhasContainer.ZIndex = 0
 BolhasContainer.Active = false
@@ -737,7 +738,7 @@ local TitleHeader = Instance.new("TextLabel", Header)
 TitleHeader.Size = UDim2.new(0, 320, 0, 38)
 TitleHeader.Position = UDim2.new(0, 34, 0, 0)
 TitleHeader.BackgroundTransparency = 1
-TitleHeader.Text = "Rd4X Hub Oficial $ > Brookhaven RP 🇧🇷 < "
+TitleHeader.Text = "  Rd4X Oficial $ > Brookhaven 🏡 RP < 'Português'"
 TitleHeader.TextColor3 = COR_TEXTO
 TitleHeader.TextSize = 11
 TitleHeader.Font = Enum.Font.GothamBold
@@ -748,8 +749,8 @@ local UserCredit = Instance.new("TextLabel", Header)
 UserCredit.Size = UDim2.new(0, 200, 0, 38)
 UserCredit.Position = UDim2.new(1, -300, 0, 0)
 UserCredit.BackgroundTransparency = 1
-UserCredit.Text = "By j. Epstein"
-UserCredit.TextColor3 = COR_VERDE
+UserCredit.Text = "By nxz7"
+UserCredit.TextColor3 = COR_VERMELHO
 UserCredit.TextSize = 9
 UserCredit.Font = Enum.Font.Gotham
 UserCredit.TextXAlignment = Enum.TextXAlignment.Right
@@ -916,6 +917,104 @@ local function Notify(title, content, duration)
     end)
 end
 _G.RD4X_Notify = Notify
+
+local function NotifyCountdown(title, content, seconds, onFinish)
+    if _G.RD4X_NotifAtivas == false then
+        if onFinish then pcall(onFinish) end
+        return
+    end
+
+    local total = math.max(1, math.floor(tonumber(seconds) or 10))
+    local frame = Instance.new("Frame", NotifHolder)
+    frame.Size = UDim2.new(1, 0, 0, 62)
+    frame.Position = UDim2.new(1.5, 0, 0, 0)
+    frame.BackgroundColor3 = COR_SECUNDARIA
+    frame.BackgroundTransparency = 0.12
+    frame.BorderSizePixel = 0
+    frame.ZIndex = 50
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+
+    local s = Instance.new("UIStroke", frame)
+    s.Color = _G.RD4X_COR_VERMELHO
+    s.Thickness = 1.2
+
+    local titleLbl = Instance.new("TextLabel", frame)
+    titleLbl.Size = UDim2.new(1, -74, 0, 18)
+    titleLbl.Position = UDim2.new(0, 10, 0, 6)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = "RD4X | " .. tostring(title or "Aviso")
+    titleLbl.TextColor3 = _G.RD4X_COR_VERMELHO
+    titleLbl.TextSize = 11
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    titleLbl.ZIndex = 51
+
+    local timerLbl = Instance.new("TextLabel", frame)
+    timerLbl.Size = UDim2.new(0, 56, 0, 18)
+    timerLbl.Position = UDim2.new(1, -66, 0, 6)
+    timerLbl.BackgroundTransparency = 1
+    timerLbl.Text = tostring(total) .. "s"
+    timerLbl.TextColor3 = COR_TEXTO
+    timerLbl.TextSize = 11
+    timerLbl.Font = Enum.Font.GothamBold
+    timerLbl.TextXAlignment = Enum.TextXAlignment.Right
+    timerLbl.ZIndex = 51
+
+    local contentLbl = Instance.new("TextLabel", frame)
+    contentLbl.Size = UDim2.new(1, -20, 0, 32)
+    contentLbl.Position = UDim2.new(0, 10, 0, 24)
+    contentLbl.BackgroundTransparency = 1
+    contentLbl.Text = tostring(content or "")
+    contentLbl.TextColor3 = COR_TEXTO
+    contentLbl.TextSize = 10
+    contentLbl.Font = Enum.Font.Gotham
+    contentLbl.TextXAlignment = Enum.TextXAlignment.Left
+    contentLbl.TextWrapped = true
+    contentLbl.ZIndex = 51
+
+    TweenService:Create(
+        frame,
+        TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+        { Position = UDim2.new(0, 0, 0, 0) }
+    ):Play()
+
+    task.spawn(function()
+        local restante = total
+        while restante > 0 and frame and frame.Parent do
+            timerLbl.Text = tostring(restante) .. "s"
+            task.wait(1)
+            restante = restante - 1
+        end
+
+        if frame and frame.Parent then
+            timerLbl.Text = "0s"
+            pcall(function()
+                TweenService:Create(
+                    frame,
+                    TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+                    { Position = UDim2.new(1.5, 0, 0, 0), BackgroundTransparency = 1 }
+                ):Play()
+                TweenService:Create(s, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+                TweenService:Create(titleLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+                TweenService:Create(timerLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+                TweenService:Create(contentLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+                task.wait(0.35)
+                if frame and frame.Parent then
+                    frame:Destroy()
+                end
+            end)
+        end
+
+        if onFinish then
+            pcall(onFinish)
+        end
+    end)
+
+    return frame
+end
+_G.RD4X_NotifyCountdown = NotifyCountdown
+
 
 -- MINIMIZAR / FECHAR
 
@@ -1152,8 +1251,9 @@ function UI.Button(parent, opts)
     arrow.Font = Enum.Font.GothamBold
     arrow.ZIndex = 7
 
-    container.MouseEnter:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(50, 50, 62), BackgroundTransparency = 0.25}):Play() end)
-    container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA, BackgroundTransparency = TRANSP_CARDS}):Play() end)
+    -- ✅ DEPOIS
+container.MouseEnter:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
+container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
     container.MouseButton1Click:Connect(function()
         if _G.RD4X_SomAtivo ~= false then
             pcall(function() local s = Instance.new("Sound", SoundService) s.SoundId = "rbxassetid://3665143844" s.Volume = 0.3 s:Play() task.delay(2, function() s:Destroy() end) end)
@@ -1259,6 +1359,8 @@ function UI.Toggle(parent, opts)
     return { Set = function(v) state = v update() if opts.Callback then pcall(opts.Callback, v) end end }
 end
 
+_G.RD4X_DropdownAberto = _G.RD4X_DropdownAberto or nil
+
 function UI.Dropdown(parent, opts)
     local container = Instance.new("Frame", parent)
     container.Size = UDim2.new(1, -4, 0, 32)
@@ -1311,10 +1413,10 @@ function UI.Dropdown(parent, opts)
     listFrame.Size = UDim2.new(1, 0, 0, 100)
     listFrame.Position = UDim2.new(0, 0, 1, 4)
     listFrame.BackgroundColor3 = COR_SIDEBAR
-    listFrame.BackgroundTransparency = 0.1
+    listFrame.BackgroundTransparency = 0.04
     listFrame.BorderSizePixel = 0
     listFrame.Visible = false
-    listFrame.ZIndex = 15
+    listFrame.ZIndex = 80
     listFrame.ScrollBarThickness = 2
     listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
     listFrame.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -1336,6 +1438,50 @@ function UI.Dropdown(parent, opts)
     local options = opts.Options or {}
     local selected = (opts.CurrentOption and opts.CurrentOption[1]) or options[1]
 
+    local api = {}
+
+    local function setOpen(abrir)
+        isOpen = abrir
+        listFrame.Visible = isOpen
+        arrow.Text = isOpen and "▲" or "▼"
+
+        if isOpen then
+            container.ZIndex = 30
+            btn.ZIndex = 31
+            label.ZIndex = 31
+            currentLabel.ZIndex = 31
+            arrow.ZIndex = 31
+            listFrame.ZIndex = 80
+            for _, ch in ipairs(listFrame:GetChildren()) do
+                if ch:IsA("TextButton") then
+                    ch.ZIndex = 81
+                    for _, sub in ipairs(ch:GetChildren()) do
+                        sub.ZIndex = 82
+                    end
+                end
+            end
+        else
+            container.ZIndex = 8
+            btn.ZIndex = 9
+            label.ZIndex = 9
+            currentLabel.ZIndex = 9
+            arrow.ZIndex = 9
+            listFrame.ZIndex = 60
+            for _, ch in ipairs(listFrame:GetChildren()) do
+                if ch:IsA("TextButton") then
+                    ch.ZIndex = 16
+                    for _, sub in ipairs(ch:GetChildren()) do
+                        sub.ZIndex = 17
+                    end
+                end
+            end
+        end
+    end
+
+    api.Close = function()
+        setOpen(false)
+    end
+
     local function refreshOptions(newOptions)
         options = newOptions or {}
         
@@ -1347,7 +1493,7 @@ function UI.Dropdown(parent, opts)
             local ob = Instance.new("TextButton", listFrame)
             ob.Size = UDim2.new(1, -4, 0, 26)
             ob.BackgroundColor3 = COR_SECUNDARIA
-            ob.BackgroundTransparency = 1
+            ob.BackgroundTransparency = 0.02
             ob.BorderSizePixel = 0
             ob.Text = ""
             ob.AutoButtonColor = false
@@ -1384,8 +1530,11 @@ function UI.Dropdown(parent, opts)
             ob.MouseButton1Click:Connect(function()
                 selected = opt
                 currentLabel.Text = tostring(opt)
-                listFrame.Visible = false
-                isOpen = false
+                                setOpen(false)
+                if _G.RD4X_DropdownAberto == api then
+                    _G.RD4X_DropdownAberto = nil
+                end
+
                 if opts.Callback then pcall(opts.Callback, {opt}) end
             end)
         end
@@ -1397,24 +1546,32 @@ function UI.Dropdown(parent, opts)
 
     refreshOptions(options)
 
-    btn.MouseButton1Click:Connect(function()
-        isOpen = not isOpen
-        listFrame.Visible = isOpen
+        btn.MouseButton1Click:Connect(function()
+        local proximoEstado = not isOpen
+        if proximoEstado and _G.RD4X_DropdownAberto and _G.RD4X_DropdownAberto ~= api then
+            pcall(function() _G.RD4X_DropdownAberto.Close() end)
+        end
+        setOpen(proximoEstado)
+        if proximoEstado then
+            _G.RD4X_DropdownAberto = api
+        elseif _G.RD4X_DropdownAberto == api then
+            _G.RD4X_DropdownAberto = nil
+        end
     end)
+ 
 
-    return {
-    -- Aceita tanto dropdown:Refresh(lista) quanto dropdown.Refresh(lista)
-    Refresh = function(a, b)
+    api.Refresh = function(a, b)
         local newList = (b ~= nil) and b or a
         refreshOptions(newList)
-    end,
-    Set = function(a, b)
+    end
+    api.Set = function(a, b)
         local v = (b ~= nil) and b or a
         selected = v
         currentLabel.Text = tostring(v)
     end
-}
-end
+
+    return api 
+    end
 function UI.Slider(parent, opts)
     local minVal = opts.Min or 1
     local maxVal = opts.Max or 100
@@ -1559,7 +1716,7 @@ local function ShowTab(name)
     end
 end
 
-local function CreateTab(name, iconId)
+local function CreateTab(name, iconId, displayName)
     local btn = Instance.new("TextButton", Sidebar)
     btn.Size = UDim2.new(1, 0, 0, 30)
     btn.BackgroundColor3 = COR_SECUNDARIA
@@ -1586,7 +1743,7 @@ local function CreateTab(name, iconId)
     txt.Size = UDim2.new(1, -40, 1, 0)
     txt.Position = UDim2.new(0, iconId and 34 or 10, 0, 0)
     txt.BackgroundTransparency = 1
-    txt.Text = name
+    txt.Text = displayName or name          -- 👈 único ponto que muda
     txt.TextColor3 = COR_TEXTO_CINZA
     txt.TextSize = 10
     txt.Font = Enum.Font.GothamMedium
@@ -1610,29 +1767,30 @@ local function CreateTab(name, iconId)
     layout.Padding = UDim.new(0, 6)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
 
-    TabFrames[name] = content
-    TabButtons[name] = btn
+    TabFrames[name] = content               -- 👈 chave continua PT
+    TabButtons[name] = btn                  -- 👈 chave continua PT
 
     btn.MouseButton1Click:Connect(function() ShowTab(name) end)
     return content
 end
 
 local Tabs = {
-    Principal = CreateTab("Informações", "10941503192"),
-    Player    = CreateTab("Jogador", "7992557371"),
-    Skins = CreateTab("Skins", "11955919656"),
-    Servidor  = CreateTab("Servidor", "14095421789"),
-    Rgb = CreateTab("RGB", "107865760439298"),
-    Carros    = CreateTab("Veículo", "82734412385826"),
-    Casas     = CreateTab("Casa", "18923169586"),
-    SomAll = CreateTab("SomAll", "137483969436938"),
-    Musicas   = CreateTab("Música", "105472378838470"),
-    Troll     = CreateTab("Troll", "14436167217"),
-    Outros    = CreateTab("Outros", "109123578002396"),
-    Protecao  = CreateTab("Proteção", "5197571759"),
-    Scripts   = CreateTab("Scripts", "5650870659"),
-    Teleportes = CreateTab("Teleportes", "6723742959"),
-    Config = CreateTab("Config", "134966548587596")
+    Principal   = CreateTab("Informações", "10941503192",       "Info"),
+    Player      = CreateTab("Jogador",     "7992557371",        "Player"),
+    Skins       = CreateTab("Skins",       "11955919656",       "Skins"),
+    Servidor    = CreateTab("Servidor",    "14095421789",       "Server"),
+    Rgb         = CreateTab("RGB",         "107865760439298",   "RGB"),
+    Bio         = CreateTab("Bio",         "128809752302807",   "Bio"),
+    Carros      = CreateTab("Veículo",     "82734412385826",    "Car"),
+    Casas       = CreateTab("Casa",        "18923169586",       "House"),
+    SomAll      = CreateTab("SomAll",      "137483969436938",   "SoundAll"),
+    Musicas     = CreateTab("Música",      "105472378838470",   "Music"),
+    Troll       = CreateTab("Troll",       "14436167217",       "Troll"),
+    Outros      = CreateTab("Outros",      "109123578002396",   "Others"),
+    Protecao    = CreateTab("Proteção",    "5197571759",        "Protection"),
+    Scripts     = CreateTab("Scripts",     "5650870659",        "Scripts"),
+    Teleportes  = CreateTab("Teleportes",  "6723742959",        "Teleports"),
+    Config      = CreateTab("Config",      "134966548587596",   "Config")
 }
 ShowTab("Informações")
 
@@ -1835,6 +1993,55 @@ local function mostrarTelaAvisoGlobal(titulo, mensagem, duracao)
     task.delay(tempoTotal, fecharTela)
 end
 
+local function abrirLauncherComBloqueioBrookhaven(segundosBloqueio)
+    local duracaoBloqueio = tonumber(segundosBloqueio) or 15
+    _G.RD4X_BloqueioBrookhavenAte = os.clock() + duracaoBloqueio
+
+    pcall(function()
+        _G.RD4X_SessionId = (_G.RD4X_SessionId or 0) + 1
+        _G.RD4X_BolhasAtivas = false
+        _G.RD4X_BordaPulsando = false
+    end)
+
+    local nomesGuis = {
+        "Rd4XHubOficial",
+        "Rd4XHubVIP",
+        "Rd4X_Ad_Anuncio",
+        "RD4X_LoadingPreview",
+        "RD4X_Incompatible",
+        "RD4X_GlobalFullScreen"
+    }
+
+    local locais = { CoreGui }
+    if type(gethui) == "function" then
+        local ok, hui = pcall(gethui)
+        if ok and hui then
+            table.insert(locais, hui)
+        end
+    end
+    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    if playerGui then
+        table.insert(locais, playerGui)
+    end
+
+    for _, parentAlvo in ipairs(locais) do
+        for _, nome in ipairs(nomesGuis) do
+            local guiAlvo = parentAlvo:FindFirstChild(nome)
+            if guiAlvo then
+                pcall(function()
+                    guiAlvo:Destroy()
+                end)
+            end
+        end
+    end
+
+    task.spawn(function()
+        pcall(function()
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/lhbzk/rd4x-server/refs/heads/main/inicializador_rd4x.lua"))()
+        end)
+    end)
+end
+
 local function processarAvisoGlobal(dados)
     if type(dados) ~= "table" then return end
     local msgId   = tostring(dados.id or "")
@@ -1851,10 +2058,18 @@ local function processarAvisoGlobal(dados)
         return
     end
 
-    _G.RD4X_UltimoAvisoId = msgId
-    pcall(function()
-        mostrarTelaAvisoGlobal(titulo, texto, duracao)
-    end)
+        _G.RD4X_UltimoAvisoId = msgId
+    if tostring(msgId):sub(1, 10) == "CD_UPDATE_" then
+        pcall(function()
+            _G.RD4X_NotifyCountdown(titulo, texto, duracao, function()
+                abrirLauncherComBloqueioBrookhaven(15)
+            end)
+        end)
+    else
+        pcall(function()
+            mostrarTelaAvisoGlobal(titulo, texto, duracao)
+        end)
+    end
 end
 
 -- Loop em background para TODOS os usuários com o script aberto receberem a tela
@@ -1922,7 +2137,7 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
         end
     })
 
-    UI.Button(Tabs.Creator, {
+        UI.Button(Tabs.Creator, {
         Name = "Enviar Mensagem Global",
         Description = "Abre a tela global para todos com o hub aberto",
         Callback = function()
@@ -1959,9 +2174,47 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
             end
         end
     })
+
+        UI.Button(Tabs.Creator, {
+        Name = "Enviar Notify de Contagem (Update)",
+        Description = "Mostra contagem para todos; ao zerar, abre o Launcher e bloqueia Brookhaven por 15s",
+        Callback = function()
+            local textoLimpo = mensagemGlobalInput:gsub("^%s+", ""):gsub("%s+$", "")
+            if textoLimpo == "" then
+                Notify("Creator", "Digite uma mensagem antes de enviar!", 2)
+                return
+            end
+
+            local payload = {
+                userId = LocalPlayer.UserId,
+                id = "CD_UPDATE_" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999)),
+                title = tituloGlobalInput,
+                message = textoLimpo,
+                duration = duracaoGlobalInput
+            }
+
+            local ok, _, status = fazerHttpGlobal({
+                Url = GLOBAL_MSG_ENDPOINT,
+                Method = "POST",
+                Headers = {
+                    ["Content-Type"] = "application/json"
+                },
+                Body = HttpService:JSONEncode(payload)
+            })
+
+            if ok and (not status or (status >= 200 and status < 300)) then
+                _G.RD4X_PrimeiroCheckGlobal = true
+                _G.RD4X_UltimoAvisoId = payload.id
+                _G.RD4X_NotifyCountdown(payload.title, payload.message, payload.duration, function()
+                    abrirLauncherComBloqueioBrookhaven(15)
+                end)
+                Notify("Creator", "Contagem global enviada!", 2)
+            else
+                Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
+            end
+        end
+    })
 end
-
-
 
 UI.Paragraph(Tabs.SomAll, {
 Title = "Aviso do RD4X!", Content = "Em Breve, na atualização 2.0.0!",
@@ -2166,7 +2419,7 @@ BotaoReconectar.Size = UDim2.new(1, -4, 0, 44)
 BotaoReconectar.BackgroundColor3 = COR_SECUNDARIA
 BotaoReconectar.BackgroundTransparency = TRANSP_CARDS
 BotaoReconectar.BorderSizePixel = 0
-BotaoReconectar.Text = "Reconectar"
+BotaoReconectar.Text = ""
 BotaoReconectar.AutoButtonColor = false
 BotaoReconectar.ZIndex = 6
 Instance.new("UICorner", BotaoReconectar).CornerRadius = UDim.new(0, 6)
@@ -2203,8 +2456,9 @@ ReconectarArrow.TextSize = 14
 ReconectarArrow.Font = Enum.Font.GothamBold
 ReconectarArrow.ZIndex = 7
 
-BotaoReconectar.MouseEnter:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(50, 50, 62), BackgroundTransparency = 0.25}):Play() end)
-BotaoReconectar.MouseLeave:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA, BackgroundTransparency = TRANSP_CARDS}):Play() end)
+-- ✅ DEPOIS
+BotaoReconectar.MouseEnter:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
+BotaoReconectar.MouseLeave:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
 BotaoReconectar.MouseButton1Click:Connect(function()
     TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
 end)
