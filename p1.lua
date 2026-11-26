@@ -1413,7 +1413,7 @@ function UI.Dropdown(parent, opts)
     listFrame.Size = UDim2.new(1, 0, 0, 100)
     listFrame.Position = UDim2.new(0, 0, 1, 4)
     listFrame.BackgroundColor3 = COR_SIDEBAR
-    listFrame.BackgroundTransparency = 0.04
+    listFrame.BackgroundTransparency = 0
     listFrame.BorderSizePixel = 0
     listFrame.Visible = false
     listFrame.ZIndex = 80
@@ -1447,7 +1447,6 @@ function UI.Dropdown(parent, opts)
         arrow.Text = isOpen and "▲" or "▼"
 
         if isOpen then
-            -- 🔑 CHAVE: reparenta pro MainFrame pra escapar do ScrollingFrame da aba
             local absPos = container.AbsolutePosition
             local absSize = container.AbsoluteSize
             local mainPos = MainFrame.AbsolutePosition
@@ -1455,15 +1454,11 @@ function UI.Dropdown(parent, opts)
             local alturaLista = listFrame.Size.Y.Offset
             local espacoAbaixo = (mainPos.Y + MainFrame.AbsoluteSize.Y) - (absPos.Y + absSize.Y)
 
-            -- 🔑 ABRE PRA CIMA se não houver espaço abaixo
             local novaY
-            local borda
             if espacoAbaixo >= alturaLista + 8 then
                 novaY = (absPos.Y - mainPos.Y) + absSize.Y + 4
-                borda = false
             else
                 novaY = (absPos.Y - mainPos.Y) - alturaLista - 4
-                borda = true
             end
 
             listFrame.Parent = MainFrame
@@ -1504,31 +1499,8 @@ function UI.Dropdown(parent, opts)
             end
         end
     end
-    -- Fecha ao clicar fora
-UserInputService.InputBegan:Connect(function(input)
-    if not isOpen then return end
-    if input.UserInputType ~= Enum.UserInputType.MouseButton1
-       and input.UserInputType ~= Enum.UserInputType.Touch then return end
 
-    local mx, my = input.Position.X, input.Position.Y
-    local absPos = container.AbsolutePosition
-    local absSize = container.AbsoluteSize
-
-    local clicouNoContainer =
-        mx >= absPos.X and mx <= absPos.X + absSize.X
-        and my >= absPos.Y and my <= absPos.Y + absSize.Y
-
-    if not clicouNoContainer then
-        setOpen(false)
-        if _G.RD4X_DropdownAberto == api then
-            _G.RD4X_DropdownAberto = nil
-        end
-    end
-end)
-
-    api.Close = function()
-        setOpen(false)
-    end
+    api.Close = function() setOpen(false) end
 
     local function refreshOptions(newOptions)
         options = newOptions or {}
@@ -1541,7 +1513,7 @@ end)
             local ob = Instance.new("TextButton", listFrame)
             ob.Size = UDim2.new(1, -4, 0, 26)
             ob.BackgroundColor3 = COR_SECUNDARIA
-            ob.BackgroundTransparency = 0.02
+            ob.BackgroundTransparency = 0
             ob.BorderSizePixel = 0
             ob.Text = ""
             ob.AutoButtonColor = false
@@ -1572,8 +1544,8 @@ end)
             txt.TextXAlignment = Enum.TextXAlignment.Left
             txt.ZIndex = 17
 
-            ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.4 end)
-            ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.02 end)
+            ob.MouseEnter:Connect(function() ob.BackgroundColor3 = Color3.fromRGB(50, 50, 60) end)
+            ob.MouseLeave:Connect(function() ob.BackgroundColor3 = COR_SECUNDARIA end)
             ob.MouseButton1Click:Connect(function()
                 selected = opt
                 currentLabel.Text = tostring(opt)
@@ -1602,6 +1574,35 @@ end)
             _G.RD4X_DropdownAberto = api
         elseif _G.RD4X_DropdownAberto == api then
             _G.RD4X_DropdownAberto = nil
+        end
+    end)
+
+    -- 🔑 CORREÇÃO DO CLICAR FORA
+    UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if not isOpen then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+        local mx, my = input.Position.X, input.Position.Y
+
+        -- Função que checa se o clique foi dentro de um frame específico
+        local function clicouDentro(frame)
+            if not frame or not frame.Visible then return false end
+            local absPos = frame.AbsolutePosition
+            local absSize = frame.AbsoluteSize
+            return mx >= absPos.X and mx <= absPos.X + absSize.X
+               and my >= absPos.Y and my <= absPos.Y + absSize.Y
+        end
+
+        -- Verifica se clicou no botão principal OU na lista aberta
+        local clicouNoBotao = clicouDentro(container)
+        local clicouNaLista = clicouDentro(listFrame)
+
+        -- Só fecha se clicou em QUALQUER OUTRO LUGAR
+        if not clicouNoBotao and not clicouNaLista then
+            setOpen(false)
+            if _G.RD4X_DropdownAberto == api then
+                _G.RD4X_DropdownAberto = nil
+            end
         end
     end)
 
