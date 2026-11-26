@@ -330,6 +330,7 @@ local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "Rd4XHubOficial"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.DisplayOrder = 999
+ScreenGui.IgnoreGuiInset = true
 
 DefinirParentGui(ScreenGui)
 
@@ -1467,9 +1468,13 @@ function UI.Dropdown(parent, opts)
                 alturaLista = math.min(alturaLista, math.max(espacoAbaixo - 8, 40))
             end
 
-            listFrame.Parent = ScreenGui  -- 👈 MUDANÇA CRÍTICA: pai = ScreenGui
-            listFrame.Position = UDim2.fromOffset(absPos.X, novaY)
-            listFrame.Size = UDim2.fromOffset(absSize.X, alturaLista)
+        -- Considera o inset da GUI (barra superior do Roblox)
+local GuiService = game:GetService("GuiService")
+local insetY = GuiService:GetGuiInset().Y
+
+listFrame.Parent = ScreenGui
+listFrame.Position = UDim2.fromOffset(absPos.X, novaY - insetY)
+listFrame.Size = UDim2.fromOffset(absSize.X, alturaLista)
             listFrame.ZIndex = 90000
 
             container.ZIndex = 30
