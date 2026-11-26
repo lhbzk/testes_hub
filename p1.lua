@@ -123,7 +123,7 @@ if not jogoCompativel then
         Position = UDim2.new(0, 20, 0, 135),
         Size = UDim2.new(1, -40, 0, 22),
         BackgroundTransparency = 1,
-        Text = "Jogo não suportado",
+        Text = "Unsupported game",
         TextColor3 = TEXTO,
         TextSize = 14,
         Font = Enum.Font.GothamSemibold,
@@ -134,7 +134,7 @@ if not jogoCompativel then
         Position = UDim2.new(0, 27, 0, 163),
         Size = UDim2.new(1, -54, 0, 39),
         BackgroundTransparency = 1,
-        Text = "O Rd4X ainda não oferece suporte\npara esta experiência",
+        Text = "Rd4X doesn't support\nthis experience yet ",
         TextColor3 = CINZA,
         TextSize = 11,
         Font = Enum.Font.Gotham,
@@ -148,7 +148,7 @@ if not jogoCompativel then
         Size = UDim2.fromOffset(112, 27),
         BackgroundColor3 = Color3.fromRGB(37, 35, 41),
         BorderSizePixel = 0,
-        Text = "Entendi",
+        Text = "Ok",
         TextColor3 = TEXTO,
         TextSize = 11,
         Font = Enum.Font.GothamSemibold,
@@ -524,7 +524,7 @@ create("TextLabel", {
     Position = UDim2.new(0, 20, 0, 124),
     Size = UDim2.new(1, -40, 0, 18),
     BackgroundTransparency = 1,
-    Text = "BROOKHAVEN RP  •  v1.0",
+    Text = "BROOKHAVEN 🏡 RP  •  BETA",
     TextColor3 = CINZA,
     TextSize = 10,
     Font = Enum.Font.GothamMedium,
@@ -535,7 +535,7 @@ local status = create("TextLabel", {
     Position = UDim2.new(0, 25, 0, 174),
     Size = UDim2.new(1, -50, 0, 20),
     BackgroundTransparency = 1,
-    Text = "Inicializando script...",
+    Text = "Initializing script...",
     TextColor3 = CINZA,
     TextSize = 11,
     Font = Enum.Font.Gotham,
@@ -574,7 +574,7 @@ create("TextLabel", {
     Position = UDim2.new(0.5, 0, 1, -13),
     Size = UDim2.new(1, -30, 0, 16),
     BackgroundTransparency = 1,
-    Text = "RD4X TEAM",
+    Text = "By nxz7",
     TextColor3 = Color3.fromRGB(103, 100, 108),
     TextSize = 9,
     Font = Enum.Font.GothamMedium,
@@ -596,11 +596,11 @@ local TEMPO_CARREGAMENTO = 8.2
 local inicioCarregamento = os.clock()
 
 local stages = {
-    {0, "Inicializando script..."},
-    {2, "Carregando funções..."},
-    {4, "Preparando interface..."},
-    {6, "Finalizando inicialização..."},
-    {8.2, "RD4X iniciado!"}
+    {0, "Initializing script..."},
+    {2, "Loading functions..."},
+    {4, "Preparing UI..."},
+    {6, "Finishing checks..."},
+    {8.2, "Ready!"}
 }
 
 task.spawn(function()
@@ -633,7 +633,7 @@ local enter = create("TextButton", {
     Size = UDim2.fromOffset(132, 31),
     BackgroundColor3 = Color3.fromRGB(37, 35, 41),
     BorderSizePixel = 0,
-    Text = "Abrir hub",
+    Text = "Open UI",
     TextColor3 = TEXTO,
     TextSize = 11,
     Font = Enum.Font.GothamSemibold,
@@ -738,7 +738,7 @@ local TitleHeader = Instance.new("TextLabel", Header)
 TitleHeader.Size = UDim2.new(0, 320, 0, 38)
 TitleHeader.Position = UDim2.new(0, 34, 0, 0)
 TitleHeader.BackgroundTransparency = 1
-TitleHeader.Text = "  Rd4X Oficial $ > Brookhaven 🏡 RP < 'Português'"
+TitleHeader.Text = "  Rd4X HUB > Brookhaven 🏡 RP < 'EN'"
 TitleHeader.TextColor3 = COR_TEXTO
 TitleHeader.TextSize = 11
 TitleHeader.Font = Enum.Font.GothamBold
@@ -1133,7 +1133,7 @@ function UI.Paragraph(parent, opts)
         titleLbl.BackgroundTransparency = 1
         titleLbl.Text = opts.Title
         titleLbl.TextColor3 = COR_TEXTO
-        titleLbl.TextSize = 13 -- AUMENTEI A LETRA AQUI
+        titleLbl.TextSize = 13 
         titleLbl.Font = Enum.Font.GothamBold
         titleLbl.TextXAlignment = Enum.TextXAlignment.Left
         titleLbl.TextWrapped = true
@@ -1420,6 +1420,7 @@ function UI.Dropdown(parent, opts)
     listFrame.ScrollBarThickness = 2
     listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
     listFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    listFrame.ClipsDescendants = true
 
     Instance.new("UICorner", listFrame).CornerRadius = UDim.new(0, 6)
     local sl = Instance.new("UIStroke", listFrame)
@@ -1446,27 +1447,53 @@ function UI.Dropdown(parent, opts)
         arrow.Text = isOpen and "▲" or "▼"
 
         if isOpen then
+            -- 🔑 CHAVE: reparenta pro MainFrame pra escapar do ScrollingFrame da aba
+            local absPos = container.AbsolutePosition
+            local absSize = container.AbsoluteSize
+            local mainPos = MainFrame.AbsolutePosition
+
+            local alturaLista = listFrame.Size.Y.Offset
+            local espacoAbaixo = (mainPos.Y + MainFrame.AbsoluteSize.Y) - (absPos.Y + absSize.Y)
+
+            -- 🔑 ABRE PRA CIMA se não houver espaço abaixo
+            local novaY
+            local borda
+            if espacoAbaixo >= alturaLista + 8 then
+                novaY = (absPos.Y - mainPos.Y) + absSize.Y + 4
+                borda = false
+            else
+                novaY = (absPos.Y - mainPos.Y) - alturaLista - 4
+                borda = true
+            end
+
+            listFrame.Parent = MainFrame
+            listFrame.Position = UDim2.new(0, absPos.X - mainPos.X, 0, novaY)
+            listFrame.Size = UDim2.new(0, absSize.X, 0, alturaLista)
+            listFrame.ZIndex = 90000
+
             container.ZIndex = 30
             btn.ZIndex = 31
             label.ZIndex = 31
             currentLabel.ZIndex = 31
             arrow.ZIndex = 31
-            listFrame.ZIndex = 80
             for _, ch in ipairs(listFrame:GetChildren()) do
                 if ch:IsA("TextButton") then
-                    ch.ZIndex = 81
+                    ch.ZIndex = 90001
                     for _, sub in ipairs(ch:GetChildren()) do
-                        sub.ZIndex = 82
+                        sub.ZIndex = 90002
                     end
                 end
             end
         else
+            listFrame.Parent = container
+            listFrame.Position = UDim2.new(0, 0, 1, 4)
+            listFrame.Size = UDim2.new(1, 0, 0, listFrame.Size.Y.Offset)
+            listFrame.ZIndex = 60
             container.ZIndex = 8
             btn.ZIndex = 9
             label.ZIndex = 9
             currentLabel.ZIndex = 9
             arrow.ZIndex = 9
-            listFrame.ZIndex = 60
             for _, ch in ipairs(listFrame:GetChildren()) do
                 if ch:IsA("TextButton") then
                     ch.ZIndex = 16
@@ -1477,6 +1504,27 @@ function UI.Dropdown(parent, opts)
             end
         end
     end
+    -- Fecha ao clicar fora
+UserInputService.InputBegan:Connect(function(input)
+    if not isOpen then return end
+    if input.UserInputType ~= Enum.UserInputType.MouseButton1
+       and input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+    local mx, my = input.Position.X, input.Position.Y
+    local absPos = container.AbsolutePosition
+    local absSize = container.AbsoluteSize
+
+    local clicouNoContainer =
+        mx >= absPos.X and mx <= absPos.X + absSize.X
+        and my >= absPos.Y and my <= absPos.Y + absSize.Y
+
+    if not clicouNoContainer then
+        setOpen(false)
+        if _G.RD4X_DropdownAberto == api then
+            _G.RD4X_DropdownAberto = nil
+        end
+    end
+end)
 
     api.Close = function()
         setOpen(false)
@@ -1484,11 +1532,11 @@ function UI.Dropdown(parent, opts)
 
     local function refreshOptions(newOptions)
         options = newOptions or {}
-        
+
         for _, ch in ipairs(listFrame:GetChildren()) do
             if ch:IsA("TextButton") then ch:Destroy() end
         end
-        
+
         for _, opt in ipairs(options) do
             local ob = Instance.new("TextButton", listFrame)
             ob.Size = UDim2.new(1, -4, 0, 26)
@@ -1500,7 +1548,6 @@ function UI.Dropdown(parent, opts)
             ob.ZIndex = 16
             Instance.new("UICorner", ob).CornerRadius = UDim.new(0, 4)
 
-            -- Avatar 2d, listas dks players
             local p = Players:FindFirstChild(tostring(opt))
             local txtPadding = 8
             if p then
@@ -1526,19 +1573,18 @@ function UI.Dropdown(parent, opts)
             txt.ZIndex = 17
 
             ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.4 end)
-            ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 1 end)
+            ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.02 end)
             ob.MouseButton1Click:Connect(function()
                 selected = opt
                 currentLabel.Text = tostring(opt)
-                                setOpen(false)
+                setOpen(false)
                 if _G.RD4X_DropdownAberto == api then
                     _G.RD4X_DropdownAberto = nil
                 end
-
                 if opts.Callback then pcall(opts.Callback, {opt}) end
             end)
         end
-        
+
         local h = math.clamp(#options * 28 + 8, 30, 140)
         listFrame.Size = UDim2.new(1, 0, 0, h)
         listFrame.CanvasSize = UDim2.new(0, 0, 0, #options * 28 + 8)
@@ -1546,7 +1592,7 @@ function UI.Dropdown(parent, opts)
 
     refreshOptions(options)
 
-        btn.MouseButton1Click:Connect(function()
+    btn.MouseButton1Click:Connect(function()
         local proximoEstado = not isOpen
         if proximoEstado and _G.RD4X_DropdownAberto and _G.RD4X_DropdownAberto ~= api then
             pcall(function() _G.RD4X_DropdownAberto.Close() end)
@@ -1558,7 +1604,6 @@ function UI.Dropdown(parent, opts)
             _G.RD4X_DropdownAberto = nil
         end
     end)
- 
 
     api.Refresh = function(a, b)
         local newList = (b ~= nil) and b or a
@@ -1570,8 +1615,8 @@ function UI.Dropdown(parent, opts)
         currentLabel.Text = tostring(v)
     end
 
-    return api 
-    end
+    return api
+end
 function UI.Slider(parent, opts)
     local minVal = opts.Min or 1
     local maxVal = opts.Max or 100
@@ -1783,7 +1828,7 @@ local Tabs = {
     Bio         = CreateTab("Bio",         "128809752302807",   "Bio"),
     Carros      = CreateTab("Veículo",     "82734412385826",    "Car"),
     Casas       = CreateTab("Casa",        "18923169586",       "House"),
-    SomAll      = CreateTab("SomAll",      "137483969436938",   "SoundAll"),
+    SomAll      = CreateTab("SomAll",      "137483969436938",   "Sound"),
     Musicas     = CreateTab("Música",      "105472378838470",   "Music"),
     Troll       = CreateTab("Troll",       "14436167217",       "Troll"),
     Outros      = CreateTab("Outros",      "109123578002396",   "Others"),
@@ -2217,11 +2262,11 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
 end
 
 UI.Paragraph(Tabs.SomAll, {
-Title = "Aviso do RD4X!", Content = "Em Breve, na atualização 2.0.0!",
+Title = "Aviso do RD4X!", Content = "Coming Soon!",
 Icon = "137483969436938"
 })
 UI.Paragraph(Tabs.Skins, {
-Title = "Aviso do RD4X!", Content = "Em Breve, na atualização 2.0.0!",
+Title = "Aviso do RD4X!", Content = "Coming Soon!",
 Icon = "11955919656"
 })
 
@@ -2233,7 +2278,7 @@ local infoContent = Tabs.Principal
 local LinkText = Instance.new("TextLabel", infoContent)
 LinkText.Size = UDim2.new(1, -4, 0, 14)
 LinkText.BackgroundTransparency = 1
-LinkText.Text = "Informações Script"
+LinkText.Text = "Script INFO"
 LinkText.TextColor3 = COR_TEXTO_CINZA
 LinkText.TextSize = 5
 LinkText.Font = Enum.Font.Gotham
@@ -2260,7 +2305,7 @@ local TituloComunidade = Instance.new("TextLabel", CardComunidade)
 TituloComunidade.Size = UDim2.new(1, -70, 0, 18)
 TituloComunidade.Position = UDim2.new(0, 56, 0, 10)
 TituloComunidade.BackgroundTransparency = 1
-TituloComunidade.Text = "Discord Ofc"
+TituloComunidade.Text = "Discord"
 TituloComunidade.TextColor3 = COR_TEXTO
 TituloComunidade.TextSize = 12
 TituloComunidade.Font = Enum.Font.GothamBold
@@ -2271,7 +2316,7 @@ local SubComunidade = Instance.new("TextLabel", CardComunidade)
 SubComunidade.Size = UDim2.new(1, -70, 0, 16)
 SubComunidade.Position = UDim2.new(0, 56, 0, 28)
 SubComunidade.BackgroundTransparency = 1
-SubComunidade.Text = "Entre no nosso Discord"
+SubComunidade.Text = "Join Discord"
 SubComunidade.TextColor3 = COR_TEXTO_CINZA
 SubComunidade.TextSize = 10
 SubComunidade.Font = Enum.Font.Gotham
@@ -2300,7 +2345,7 @@ end)
 local TituloInfo = Instance.new("TextLabel", infoContent)
 TituloInfo.Size = UDim2.new(1, -4, 0, 20)
 TituloInfo.BackgroundTransparency = 1
-TituloInfo.Text = "ⓘ  Informações"
+TituloInfo.Text = "ⓘ  Info"
 TituloInfo.TextColor3 = COR_TEXTO
 TituloInfo.TextSize = 13
 TituloInfo.Font = Enum.Font.GothamBold
@@ -2333,7 +2378,7 @@ local DescHex = Instance.new("TextLabel", CardHexagon)
 DescHex.Size = UDim2.new(1, -10, 0, 32)
 DescHex.Position = UDim2.new(0, 0, 0, 18)
 DescHex.BackgroundTransparency = 1
-DescHex.Text = "Está versão é a 1.0. Você pode encontrar falhas."
+DescHex.Text = "This script is in TESTING. You may encounter bugs"
 DescHex.TextColor3 = COR_TEXTO_CINZA
 DescHex.TextSize = 9
 DescHex.Font = Enum.Font.Gotham
@@ -2358,7 +2403,7 @@ padCR.PaddingRight = UDim.new(0, 8)
 local TitleRelease = Instance.new("TextLabel", CardRelease)
 TitleRelease.Size = UDim2.new(1, -10, 0, 16)
 TitleRelease.BackgroundTransparency = 1
-TitleRelease.Text = "[Updates]🔥 Versão: 1.0:"
+TitleRelease.Text = "[Updates]🔥 v: BETA:"
 TitleRelease.TextColor3 = COR_TEXTO
 TitleRelease.TextSize = 11
 TitleRelease.Font = Enum.Font.GothamBold
@@ -2369,7 +2414,7 @@ local DescRelease = Instance.new("TextLabel", CardRelease)
 DescRelease.Size = UDim2.new(1, -10, 0, 94)
 DescRelease.Position = UDim2.new(0, 0, 0, 20)
 DescRelease.BackgroundTransparency = 1
-DescRelease.Text = "V: 1.0.0.\nJogo: Brookhaven 🏡  Rp\nPlaceId: 4924922222\nAproveite!"
+DescRelease.Text = "V: BETA.\nGAME: Brookhaven 🏡  Rp\nPlaceId: 4924922222\nEnjoy!"
 DescRelease.TextColor3 = COR_TEXTO_CINZA
 DescRelease.TextSize = 9
 DescRelease.Font = Enum.Font.Gotham
@@ -2405,7 +2450,7 @@ local DescCI2 = Instance.new("TextLabel", CardInfo2)
 DescCI2.Size = UDim2.new(1, -10, 0, 32)
 DescCI2.Position = UDim2.new(0, 0, 0, 18)
 DescCI2.BackgroundTransparency = 1
-DescCI2.Text = "Dev / Owner = J. Epstein\nEquipe = Rd4X Team oficial"
+DescCI2.Text = "Dev / Owner = nxz7\nTeam = Rd4X Team"
 DescCI2.TextColor3 = COR_TEXTO_CINZA
 DescCI2.TextSize = 9
 DescCI2.Font = Enum.Font.Gotham
@@ -2428,7 +2473,7 @@ local ReconectarTitle = Instance.new("TextLabel", BotaoReconectar)
 ReconectarTitle.Size = UDim2.new(1, -30, 0, 16)
 ReconectarTitle.Position = UDim2.new(0, 10, 0, 6)
 ReconectarTitle.BackgroundTransparency = 1
-ReconectarTitle.Text = "Reconectar"
+ReconectarTitle.Text = "Reconnect"
 ReconectarTitle.TextColor3 = COR_TEXTO
 ReconectarTitle.TextSize = 11
 ReconectarTitle.Font = Enum.Font.GothamBold
@@ -2439,7 +2484,7 @@ local ReconectarDesc = Instance.new("TextLabel", BotaoReconectar)
 ReconectarDesc.Size = UDim2.new(1, -30, 0, 14)
 ReconectarDesc.Position = UDim2.new(0, 10, 0, 24)
 ReconectarDesc.BackgroundTransparency = 1
-ReconectarDesc.Text = "Reconecta você ao servidor atual"
+ReconectarDesc.Text = "Reconnects you to the current server."
 ReconectarDesc.TextColor3 = COR_TEXTO_CINZA
 ReconectarDesc.TextSize = 9
 ReconectarDesc.Font = Enum.Font.Gotham
@@ -2463,26 +2508,48 @@ BotaoReconectar.MouseButton1Click:Connect(function()
     TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
 end)
 
--- Auto bio, auto nome personalizado (RGB controlado na Parte 2)
 task.spawn(function()
-    task.wait(2)
-    local RE = ReplicatedStorage:FindFirstChild("RE")
-    local rpText = RE and RE:FindFirstChild("1RPNam1eTex1t")
-
-    if not rpText then
-        task.wait(2)
+    -- Aguarda o RE ficar disponível (até 30s, checando a cada 0.5s)
+    local RE, rpText
+    local tentativas = 0
+    repeat
+        task.wait(0.5)
         RE = ReplicatedStorage:FindFirstChild("RE")
         rpText = RE and RE:FindFirstChild("1RPNam1eTex1t")
+        tentativas = tentativas + 1
+    until rpText or tentativas >= 60
+
+    if not rpText then
+        warn("[RD4X] Auto-name: RE/1RPNam1eTex1t não encontrado após 30s.")
+        return
     end
 
-    if rpText then
-        pcall(function() rpText:FireServer("RolePlayBio", "W3lc0m3, " .. LocalPlayer.Name) end)
-        task.wait(0.4)
+    -- Aplica bio de boas-vindas
+    pcall(function()
+        rpText:FireServer("RolePlayBio", "W3lc0m3, " .. LocalPlayer.Name)
+    end)
+    task.wait(0.5)
 
-        if LocalPlayer.UserId == MEU_ID_CREATOR then
-            pcall(function() rpText:FireServer("RolePlayName", "👑 Rd4X Creator◾") end)
-        else
-            pcall(function() rpText:FireServer("RolePlayName", "🇧🇷 Rd4X User◾") end)
+    -- Aplica nome personalizado
+    local nomeFinal
+    if LocalPlayer.UserId == MEU_ID_CREATOR then
+        nomeFinal = "Rd4X Creator◾"
+    else
+        nomeFinal = "🇧🇷 Rd4X User◾"
+    end
+    pcall(function()
+        rpText:FireServer("RolePlayName", nomeFinal)
+    end)
+
+    -- Reaplica após respawn (para caso o jogador morra)
+    LocalPlayer.CharacterAdded:Connect(function()
+        task.wait(3)
+        local RE2 = ReplicatedStorage:FindFirstChild("RE")
+        local rp2 = RE2 and RE2:FindFirstChild("1RPNam1eTex1t")
+        if rp2 then
+            pcall(function() rp2:FireServer("RolePlayBio", "W3lc0m3, " .. LocalPlayer.Name) end)
+            task.wait(0.4)
+            pcall(function() rp2:FireServer("RolePlayName", nomeFinal) end)
         end
-    end
+    end)
 end)
