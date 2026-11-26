@@ -1412,12 +1412,13 @@ function UI.Dropdown(parent, opts)
     local listFrame = Instance.new("ScrollingFrame", container)
     listFrame.Size = UDim2.new(1, 0, 0, 100)
     listFrame.Position = UDim2.new(0, 0, 1, 4)
-    listFrame.BackgroundColor3 = COR_SIDEBAR
+    listFrame.BackgroundColor3 = COR_SECUNDARIA
     listFrame.BackgroundTransparency = 0
     listFrame.BorderSizePixel = 0
     listFrame.Visible = false
     listFrame.ZIndex = 80
     listFrame.ScrollBarThickness = 2
+    listFrame.ScrollBarImageColor3 = COR_BORDA
     listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
     listFrame.ScrollingDirection = Enum.ScrollingDirection.Y
     listFrame.ClipsDescendants = true
@@ -1447,23 +1448,28 @@ function UI.Dropdown(parent, opts)
         arrow.Text = isOpen and "▲" or "▼"
 
         if isOpen then
+            -- 🔑 CORREÇÃO: usa ScreenGui como pai (não é cortado por ClipsDescendants)
             local absPos = container.AbsolutePosition
             local absSize = container.AbsoluteSize
-            local mainPos = MainFrame.AbsolutePosition
 
             local alturaLista = listFrame.Size.Y.Offset
-            local espacoAbaixo = (mainPos.Y + MainFrame.AbsoluteSize.Y) - (absPos.Y + absSize.Y)
+            local viewport = Workspace.CurrentCamera.ViewportSize
+            local espacoAbaixo = viewport.Y - (absPos.Y + absSize.Y)
+            local espacoAcima = absPos.Y
 
             local novaY
             if espacoAbaixo >= alturaLista + 8 then
-                novaY = (absPos.Y - mainPos.Y) + absSize.Y + 4
+                novaY = absPos.Y + absSize.Y + 4
+            elseif espacoAcima >= alturaLista + 8 then
+                novaY = absPos.Y - alturaLista - 4
             else
-                novaY = (absPos.Y - mainPos.Y) - alturaLista - 4
+                novaY = absPos.Y + absSize.Y + 4
+                alturaLista = math.min(alturaLista, math.max(espacoAbaixo - 8, 40))
             end
 
-            listFrame.Parent = MainFrame
-            listFrame.Position = UDim2.new(0, absPos.X - mainPos.X, 0, novaY)
-            listFrame.Size = UDim2.new(0, absSize.X, 0, alturaLista)
+            listFrame.Parent = ScreenGui  -- 👈 MUDANÇA CRÍTICA: pai = ScreenGui
+            listFrame.Position = UDim2.fromOffset(absPos.X, novaY)
+            listFrame.Size = UDim2.fromOffset(absSize.X, alturaLista)
             listFrame.ZIndex = 90000
 
             container.ZIndex = 30
@@ -1512,7 +1518,7 @@ function UI.Dropdown(parent, opts)
         for _, opt in ipairs(options) do
             local ob = Instance.new("TextButton", listFrame)
             ob.Size = UDim2.new(1, -4, 0, 26)
-            ob.BackgroundColor3 = COR_SECUNDARIA
+            ob.BackgroundColor3 = COR_FUNDO  -- 👈 CORREÇÃO: fundo escuro contrasta com listFrame
             ob.BackgroundTransparency = 0
             ob.BorderSizePixel = 0
             ob.Text = ""
@@ -1545,7 +1551,7 @@ function UI.Dropdown(parent, opts)
             txt.ZIndex = 17
 
             ob.MouseEnter:Connect(function() ob.BackgroundColor3 = Color3.fromRGB(50, 50, 60) end)
-            ob.MouseLeave:Connect(function() ob.BackgroundColor3 = COR_SECUNDARIA end)
+            ob.MouseLeave:Connect(function() ob.BackgroundColor3 = COR_FUNDO end)
             ob.MouseButton1Click:Connect(function()
                 selected = opt
                 currentLabel.Text = tostring(opt)
@@ -1577,14 +1583,13 @@ function UI.Dropdown(parent, opts)
         end
     end)
 
-    -- 🔑 CORREÇÃO DO CLICAR FORA
+    -- Clique fora (checa botão E lista)
     UserInputService.InputBegan:Connect(function(input, gameProcessed)
         if not isOpen then return end
         if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 
         local mx, my = input.Position.X, input.Position.Y
 
-        -- Função que checa se o clique foi dentro de um frame específico
         local function clicouDentro(frame)
             if not frame or not frame.Visible then return false end
             local absPos = frame.AbsolutePosition
@@ -1593,11 +1598,9 @@ function UI.Dropdown(parent, opts)
                and my >= absPos.Y and my <= absPos.Y + absSize.Y
         end
 
-        -- Verifica se clicou no botão principal OU na lista aberta
         local clicouNoBotao = clicouDentro(container)
         local clicouNaLista = clicouDentro(listFrame)
 
-        -- Só fecha se clicou em QUALQUER OUTRO LUGAR
         if not clicouNoBotao and not clicouNaLista then
             setOpen(false)
             if _G.RD4X_DropdownAberto == api then
