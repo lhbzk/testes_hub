@@ -15,39 +15,42 @@ local UI               = _G.RD4X_UI
 local Notify           = _G.RD4X_Notify
 local Tabs             = _G.RD4X_Tabs
 local COR_FUNDO        = _G.RD4X_COR_FUNDO
+local COR_SIDEBAR      = _G.RD4X_COR_SIDEBAR
 local COR_SECUNDARIA   = _G.RD4X_COR_SECUNDARIA
 local COR_TEXTO        = _G.RD4X_COR_TEXTO
 local COR_TEXTO_CINZA  = _G.RD4X_COR_TEXTO_CINZA
 local COR_VERMELHO     = _G.RD4X_COR_VERMELHO
+local COR_BORDA        = _G.RD4X_COR_BORDA
 
 -- ==========================================================
--- 🌍 ABA TELEPORTES
+-- ABA TELEPORTES
 -- ==========================================================
 UI.InfoBlock(Tabs.Teleportes, {
-Title = "Teleportes",
-Description = "Teleporta para locais do Servidor",
-Icon = "6723742959"
+    Title = "Teleportes",
+    Description = "Teleporta para locais do Servidor",
+    Icon = "6723742959"
 })
+
 local function teleportar(x, y, z, nomeLocal)
     if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
         LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(x, y, z)
-        Notify("🌍 Teleporte", "Tp para: " .. nomeLocal, 2)
+        Notify("Teleporte", "Tp para: " .. nomeLocal, 2)
     else
-        Notify("⚠️ Aviso", "Character not loaded.", 2)
+        Notify("Aviso", "Personagem nao carregado.", 2)
     end
 end
 
-UI.Button(Tabs.Teleportes, { Name = "Praça", Description = "Teleporta para a Praça", Callback = function() teleportar(-26, 7, 1, "Praça") end })
+UI.Button(Tabs.Teleportes, { Name = "Praca", Description = "Teleporta para a Praca", Callback = function() teleportar(-26, 7, 1, "Praca") end })
 UI.Button(Tabs.Teleportes, { Name = "Hospital", Description = "Teleporta para o Hospital", Callback = function() teleportar(-317, 5, 21, "Hospital") end })
 UI.Button(Tabs.Teleportes, { Name = "Morro", Description = "Teleporta para o Morro", Callback = function() teleportar(-349, 66, -458, "Morro") end })
 UI.Button(Tabs.Teleportes, { Name = "Floresta", Description = "Teleporta para a Floresta", Callback = function() teleportar(-254, 7, 1089, "Floresta") end })
 UI.Button(Tabs.Teleportes, { Name = "Praia", Description = "Teleporta para a Praia", Callback = function() teleportar(-231, 0, 742, "Praia") end })
-UI.Button(Tabs.Teleportes, { Name = "Praia 2", Description = "Teleporta para a praia, perto do deck", Callback = function() teleportar(63, 4, 1477, "Praia2") end })
+UI.Button(Tabs.Teleportes, { Name = "Praia 2", Description = "Teleporta para a praia, perto do deck", Callback = function() teleportar(63, 4, 1477, "Praia 2") end })
 UI.Button(Tabs.Teleportes, { Name = "Fazenda", Description = "Teleporta para a Fazenda", Callback = function() teleportar(-852, 3, -84, "Fazenda") end })
 UI.Button(Tabs.Teleportes, { Name = "Celeiro", Description = "Teleporta para o Celeiro", Callback = function() teleportar(-831, 3, -287, "Celeiro") end })
 UI.Button(Tabs.Teleportes, { Name = "Hotel", Description = "Teleporta para o Hotel", Callback = function() teleportar(168, 4, 161, "Hotel") end })
 UI.Button(Tabs.Teleportes, { Name = "Posto", Description = "Teleporta para o Posto de Gasolina", Callback = function() teleportar(157, 4, -301, "Posto") end })
-UI.Button(Tabs.Teleportes, { Name = "Heli + Drone", Description = "Teleporta para a área do Heli + Drone", Callback = function() teleportar(-695, 260, 790, "Drone") end })
+UI.Button(Tabs.Teleportes, { Name = "Heli + Drone", Description = "Teleporta para a area do Heli + Drone", Callback = function() teleportar(-695, 260, 790, "Drone") end })
 UI.Button(Tabs.Teleportes, { Name = "Casa Abandonada", Description = "Teleporta para a Casa Abandonada", Callback = function() teleportar(1036, 6, 54, "Casa Abandonada") end })
 UI.Button(Tabs.Teleportes, { Name = "Iate", Description = "Teleporta para o Iate", Callback = function() teleportar(-128, 32, 850, "Iate") end })
 UI.Button(Tabs.Teleportes, { Name = "Energia", Description = "Teleporta para a Usina de Energia", Callback = function() teleportar(228, 4, 813, "Energia") end })
@@ -56,239 +59,472 @@ UI.Button(Tabs.Teleportes, { Name = "Energia", Description = "Teleporta para a U
 -- ABA PLAYER
 --------------------------------------------------------------------------------
 UI.InfoBlock(Tabs.Player, {
-Title = "Velocidade | Jump",
-Description = "Velocidade e Pulo do seu personagem",
-Icon = "7992557371"
+    Title = "Speed | Jump",
+    Description = "Velocidade e Pulo do seu personagem",
+    Icon = "7992557371"
 })
-local valorSpeedInput, valorJumpInput = 16, 50
 
-UI.Input(Tabs.Player, { Name = "Selecione Speed", CurrentValue = "16", PlaceholderText = "Velocidade...", Callback = function(v) valorSpeedInput = tonumber(v) or 16 end })
-UI.Button(Tabs.Player, { Name = "Definir Speed", Description = "Aplica a speed", Callback = function()
-    pcall(function() LocalPlayer.Character.Humanoid.WalkSpeed = valorSpeedInput end)
-    Notify("Player", "Speed: " .. valorSpeedInput, 2)
-end})
+local valorSpeedInput = 16
 
-UI.Input(Tabs.Player, { Name = "Selecione Jump", CurrentValue = "50", PlaceholderText = "Pulo...", Callback = function(v) valorJumpInput = tonumber(v) or 50 end })
-UI.Button(Tabs.Player, { Name = "Definir Jump", Description = "Aplica o jump", Callback = function()
-    pcall(function() LocalPlayer.Character.Humanoid.JumpPower = valorJumpInput end)
-    Notify("Player", "Jump: " .. valorJumpInput, 2)
-end})
-
-UI.Button(Tabs.Player, { Name = "Reset Personagem", Description = "respawn", Callback = function()
-    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
-        LocalPlayer.Character.Humanoid.Health = 0
-    end
-end})
-UI.InfoBlock(Tabs.Player, {
-Title = "free cam | bio",
-Description = "Free Cam e bio personalizada",
-Icon = "7992557371"
-})
-UI.Button(Tabs.Player, {
-    Name = " free cam com noclip",
-    Description = "free cam",
-    Callback = function()
-        pcall(function() LocalPlayer.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam end)
+UI.Slider(Tabs.Player, {
+    Name = "Speed",
+    Min = 16,
+    Max = 200,
+    CurrentValue = valorSpeedInput,
+    Suffix = "",
+    Callback = function(v)
+        valorSpeedInput = tonumber(v) or 16
+        pcall(function()
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = valorSpeedInput
+            end
+        end)
     end
 })
 
--- ROLEPLAY BIO
-local RPNameText = nil
-local function atualizarBioRemote()
-    local RE = ReplicatedStorage:FindFirstChild("RE")
-    RPNameText = RE and RE:FindFirstChild("1RPNam1eTex1t")
-end
-atualizarBioRemote()
+local valorJumpInput = 50
+
+UI.Slider(Tabs.Player, {
+    Name = "Jump",
+    Min = 50,
+    Max = 250,
+    CurrentValue = valorJumpInput,
+    Suffix = "",
+    Callback = function(v)
+        valorJumpInput = tonumber(v) or 50
+        pcall(function()
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.JumpPower = valorJumpInput
+            end
+        end)
+    end
+})
 
 UI.Button(Tabs.Player, {
-    Name = "▪️◾ set Bio: Welcome, " .. LocalPlayer.Name,
-    Description = "sla",
+    Name = "Reset Personagem",
+    Description = "Respawn",
     Callback = function()
-        atualizarBioRemote()
-        if RPNameText then
-            local texto = "Welcome, " .. LocalPlayer.Name
-            RPNameText:FireServer("RolePlayBio", texto)
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+            LocalPlayer.Character.Humanoid.Health = 0
         end
     end
 })
 
-local bioCustom = ""
-UI.Input(Tabs.Player, { Name = "Bio Personalizada", CurrentValue = "", PlaceholderText = "Digite seu texto...", Callback = function(t) bioCustom = t end })
-UI.Button(Tabs.Player, { Name = "Aplicar Bio Personalizada", Description = "Forma mais fácil de aplicar", Callback = function()
-    atualizarBioRemote()
-    if RPNameText and bioCustom ~= "" then
-        RPNameText:FireServer("RolePlayBio", bioCustom)
+UI.InfoBlock(Tabs.Player, {
+    Title = "Free Cam | Drone",
+    Description = "Camera livre sem colisao",
+    Icon = "7992557371"
+})
+
+local freeCamAtivo = false
+local freeCamConexao = nil
+local freeCamGui = nil
+local droneCFrame = nil
+local droneVelocidade = 45
+
+local function sairFreeCam()
+    freeCamAtivo = false
+    if freeCamConexao then
+        freeCamConexao:Disconnect()
+        freeCamConexao = nil
     end
-end})
-UI.Button(Tabs.Player, { Name = "Limpar Bio", Description = "Remove a sua bio atual", Callback = function()
-    atualizarBioRemote()
-    if RPNameText then
-        RPNameText:FireServer("RolePlayBio", "")
-        Notify("Bio", "Bio removida", 2)
+    if freeCamGui then
+        freeCamGui:Destroy()
+        freeCamGui = nil
     end
-end})
+
+    pcall(function()
+        Camera.CameraType = Enum.CameraType.Custom
+        local char = LocalPlayer.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            Camera.CameraSubject = hum
+        end
+    end)
+end
+
+local function entrarFreeCam()
+    if freeCamAtivo then return end
+    freeCamAtivo = true
+
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    droneCFrame = hrp and (hrp.CFrame + Vector3.new(0, 4, 0)) or Camera.CFrame
+
+    pcall(function()
+        Camera.CameraType = Enum.CameraType.Scriptable
+        Camera.CFrame = droneCFrame
+    end)
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "RD4X_DroneFreeCamGui"
+    gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = ScreenGui
+    freeCamGui = gui
+
+    local moveDir = Vector3.zero
+    local function criarBotao(texto, pos, tamanho, aoSegurar, aoSoltar)
+        local btn = Instance.new("TextButton")
+        btn.Size = tamanho
+        btn.Position = pos
+        btn.BackgroundColor3 = Color3.fromRGB(18, 24, 38)
+        btn.BackgroundTransparency = 0.2
+        btn.Text = texto
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.TextSize = 13
+        btn.Font = Enum.Font.GothamBold
+        btn.ZIndex = 3000
+        btn.Parent = gui
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+
+        btn.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                if aoSegurar then aoSegurar() end
+            end
+        end)
+        btn.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                if aoSoltar then aoSoltar() end
+            end
+        end)
+        return btn
+    end
+
+    criarBotao("^ Frente", UDim2.new(0.06, 0, 0.62, 0), UDim2.new(0, 78, 0, 36),
+        function() moveDir = moveDir + Vector3.new(0, 0, -1) end,
+        function() moveDir = moveDir - Vector3.new(0, 0, -1) end)
+
+    criarBotao("v Tras", UDim2.new(0.06, 0, 0.72, 0), UDim2.new(0, 78, 0, 36),
+        function() moveDir = moveDir + Vector3.new(0, 0, 1) end,
+        function() moveDir = moveDir - Vector3.new(0, 0, 1) end)
+
+    criarBotao("< Esq", UDim2.new(0.02, 0, 0.67, 0), UDim2.new(0, 62, 0, 36),
+        function() moveDir = moveDir + Vector3.new(-1, 0, 0) end,
+        function() moveDir = moveDir - Vector3.new(-1, 0, 0) end)
+
+    criarBotao("Dir >", UDim2.new(0.14, 0, 0.67, 0), UDim2.new(0, 62, 0, 36),
+        function() moveDir = moveDir + Vector3.new(1, 0, 0) end,
+        function() moveDir = moveDir - Vector3.new(1, 0, 0) end)
+
+    criarBotao("Subir +", UDim2.new(0.84, 0, 0.62, 0), UDim2.new(0, 78, 0, 36),
+        function() moveDir = moveDir + Vector3.new(0, 1, 0) end,
+        function() moveDir = moveDir - Vector3.new(0, 1, 0) end)
+
+    criarBotao("Descer -", UDim2.new(0.84, 0, 0.72, 0), UDim2.new(0, 78, 0, 36),
+        function() moveDir = moveDir + Vector3.new(0, -1, 0) end,
+        function() moveDir = moveDir - Vector3.new(0, -1, 0) end)
+
+    criarBotao("X Sair Drone", UDim2.new(0.5, -55, 0.08, 0), UDim2.new(0, 110, 0, 34),
+        function() sairFreeCam() end, nil)
+
+    freeCamConexao = RunService.RenderStepped:Connect(function(dt)
+        if not freeCamAtivo then return end
+        local lookCFrame = CFrame.lookAt(droneCFrame.Position, droneCFrame.Position + Camera.CFrame.LookVector)
+        local deslocamento = Vector3.zero
+
+        if moveDir.Magnitude > 0 then
+            local unitDir = moveDir.Unit
+            local forwardFlat = Vector3.new(lookCFrame.LookVector.X, 0, lookCFrame.LookVector.Z)
+            if forwardFlat.Magnitude > 0.001 then
+                forwardFlat = forwardFlat.Unit
+            else
+                forwardFlat = lookCFrame.LookVector
+            end
+            local rightFlat = Vector3.new(lookCFrame.RightVector.X, 0, lookCFrame.RightVector.Z)
+            if rightFlat.Magnitude > 0.001 then
+                rightFlat = rightFlat.Unit
+            else
+                rightFlat = lookCFrame.RightVector
+            end
+
+            deslocamento = (forwardFlat * (-unitDir.Z)) + (rightFlat * unitDir.X) + (Vector3.new(0, 1, 0) * unitDir.Y)
+        end
+
+        local novaPos = droneCFrame.Position + (deslocamento * droneVelocidade * dt)
+        droneCFrame = CFrame.lookAt(novaPos, novaPos + Camera.CFrame.LookVector)
+        Camera.CFrame = droneCFrame
+    end)
+end
+
+UI.Toggle(Tabs.Player, {
+    Name = "Free Cam (Noclip)",
+    CurrentValue = false,
+    Callback = function(ativo)
+        if ativo then
+            entrarFreeCam()
+            Notify("Player", "Free Cam ativado (Noclip ativo)", 2)
+        else
+            sairFreeCam()
+            Notify("Player", "Free Cam desativado", 2)
+        end
+    end
+})
 
 --------------------------------------------------------------------------------
 -- ABA SERVIDOR
 --------------------------------------------------------------------------------
 local listaJogadoresServidor = {LocalPlayer.Name}
 for _, p in ipairs(Players:GetPlayers()) do
-    if p.Name ~= LocalPlayer.Name then table.insert(listaJogadoresServidor, p.Name) end
+    if p.Name ~= LocalPlayer.Name then
+        table.insert(listaJogadoresServidor, p.Name)
+    end
 end
 local alvoServidorSelecionado = LocalPlayer.Name
-local conexaoSentarCabeca = nil
 local camOriginalServidor = nil
 
 local dropdownServidorList = UI.Dropdown(Tabs.Servidor, {
     Name = "Lista de Jogadores",
     Options = listaJogadoresServidor,
     CurrentOption = {LocalPlayer.Name},
-    Callback = function(Option) alvoServidorSelecionado = Option[1] end,
+    Callback = function(Option)
+        alvoServidorSelecionado = Option[1]
+    end,
 })
 
-UI.Button(Tabs.Servidor, { Name = "Atualizar Lista", Description = "Atualiza a lista de jogadores", Callback = function()
-    local novaLista = {}
-    for _, p in ipairs(Players:GetPlayers()) do table.insert(novaLista, p.Name) end
-    listaJogadoresServidor = novaLista
-    dropdownServidorList:Refresh(listaJogadoresServidor)
-end})
+UI.Button(Tabs.Servidor, {
+    Name = "Atualizar Lista",
+    Description = "Atualiza a lista de jogadores",
+    Callback = function()
+        local novaLista = {}
+        for _, p in ipairs(Players:GetPlayers()) do
+            table.insert(novaLista, p.Name)
+        end
+        listaJogadoresServidor = novaLista
+        dropdownServidorList:Refresh(listaJogadoresServidor)
+    end
+})
 
 UI.InfoBlock(Tabs.Servidor, {
-Title = "View Cam, tp, etc",
-Description = "View Cam, Tp, entre outros",
-Icon = "14095421789"
+    Title = "View Cam, TP, HeadSit",
+    Description = "Acoes no jogador selecionado",
+    Icon = "14095421789"
 })
-UI.Button(Tabs.Servidor, { Name = "View Cam", Description = "ver câmera do jogador selecionado", Callback = function()
-    local alvo = Players:FindFirstChild(alvoServidorSelecionado)
-    if alvo and alvo.Character and alvo.Character:FindFirstChild("Head") then
-        camOriginalServidor = Camera.CFrame
-        Camera.CameraSubject = alvo.Character.Humanoid
-    end
-end})
 
-UI.Button(Tabs.Servidor, { Name = "Voltar Cam", Description = "Volta a câmera para você", Callback = function()
-    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
-        Camera.CameraSubject = LocalPlayer.Character.Humanoid
-        if camOriginalServidor then Camera.CFrame = camOriginalServidor end
-        Notify("Servidor", "Restaurada.", 2)
+UI.Button(Tabs.Servidor, {
+    Name = "View Cam",
+    Description = "Ver camera do jogador selecionado",
+    Callback = function()
+        local alvo = Players:FindFirstChild(alvoServidorSelecionado)
+        if alvo and alvo.Character and alvo.Character:FindFirstChildOfClass("Humanoid") then
+            camOriginalServidor = Camera.CFrame
+            Camera.CameraSubject = alvo.Character:FindFirstChildOfClass("Humanoid")
+        end
     end
-end})
+})
 
-UI.Button(Tabs.Servidor, { Name = "Teleportar para Jogador", Description = "Teleporta até o jogador", Callback = function()
-    local alvo = Players:FindFirstChild(alvoServidorSelecionado)
-    if alvo and alvo.Character and alvo.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-        LocalPlayer.Character.HumanoidRootPart.CFrame = alvo.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
-        Notify("Servidor", "Teleportado!", 2)
+UI.Button(Tabs.Servidor, {
+    Name = "Voltar Cam",
+    Description = "Volta a camera para voce",
+    Callback = function()
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            Camera.CameraSubject = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if camOriginalServidor then
+                Camera.CFrame = camOriginalServidor
+            end
+            Notify("Servidor", "Camera restaurada.", 2)
+        end
     end
-end})
---[[
-UI.Button(Tabs.Servidor, { Name = "HeadSit", Description = "Senta na cabeça do jogador", Callback = function()
-    local alvo = Players:FindFirstChild(alvoServidorSelecionado)
-    if alvo and alvo.Character and alvo.Character:FindFirstChild("Head") and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-        if conexaoSentarCabeca then conexaoSentarCabeca:Disconnect() end
-        conexaoSentarCabeca = RunService.Stepped:Connect(function()
+})
+
+UI.Button(Tabs.Servidor, {
+    Name = "Teleportar para Jogador",
+    Description = "Teleporta ate o jogador selecionado",
+    Callback = function()
+        local alvo = Players:FindFirstChild(alvoServidorSelecionado)
+        if alvo and alvo.Character and alvo.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = alvo.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+            Notify("Servidor", "Teleportado!", 2)
+        end
+    end
+})
+
+local conexaoHeadSit = nil
+local headSitAtivo = false
+
+local function pararHeadSit()
+    headSitAtivo = false
+    if conexaoHeadSit then
+        conexaoHeadSit:Disconnect()
+        conexaoHeadSit = nil
+    end
+
+    pcall(function()
+        local meuChar = LocalPlayer.Character
+        local meuHum = meuChar and meuChar:FindFirstChildOfClass("Humanoid")
+        local meuHrp = meuChar and meuChar:FindFirstChild("HumanoidRootPart")
+        if meuHum then
+            meuHum.PlatformStand = false
+            meuHum.Sit = false
+        end
+        if meuHrp then
+            meuHrp.AssemblyLinearVelocity = Vector3.zero
+            meuHrp.AssemblyAngularVelocity = Vector3.zero
+        end
+    end)
+end
+
+UI.Button(Tabs.Servidor, {
+    Name = "HeadSit",
+    Description = "Prende seu personagem na cabeca do usuario selecionado",
+    Callback = function()
+        pararHeadSit()
+
+        local alvo = Players:FindFirstChild(alvoServidorSelecionado)
+        if not alvo or alvo == LocalPlayer then
+            Notify("Servidor", "Selecione outro jogador valido.", 2)
+            return
+        end
+
+        local alvoChar = alvo.Character
+        local alvoHead = alvoChar and alvoChar:FindFirstChild("Head")
+        local meuChar = LocalPlayer.Character
+        local meuHrp = meuChar and meuChar:FindFirstChild("HumanoidRootPart")
+        local meuHum = meuChar and meuChar:FindFirstChildOfClass("Humanoid")
+
+        if not (alvoHead and meuHrp and meuHum) then
+            Notify("Aviso", "Personagem nao encontrado. Atualize a lista.", 2)
+            return
+        end
+
+        headSitAtivo = true
+
+        conexaoHeadSit = RunService.Heartbeat:Connect(function()
+            if not headSitAtivo then return end
+
+            local aChar = alvo.Character
+            local aHead = aChar and aChar:FindFirstChild("Head")
+            local mChar = LocalPlayer.Character
+            local mHrp = mChar and mChar:FindFirstChild("HumanoidRootPart")
+            local mHum = mChar and mChar:FindFirstChildOfClass("Humanoid")
+
+            if not (aHead and mHrp and mHum) or mHum.Health <= 0 then
+                pararHeadSit()
+                return
+            end
+
             pcall(function()
-                if alvo and alvo.Character and alvo.Character:FindFirstChild("Head") and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-                    LocalPlayer.Character.HumanoidRootPart.CFrame = alvo.Character.Head.CFrame + Vector3.new(0, 1.5, 0)
-                    LocalPlayer.Character.Humanoid.Sit = true
-                end
+                mHum.Sit = true
+                mHrp.AssemblyLinearVelocity = Vector3.zero
+                mHrp.AssemblyAngularVelocity = Vector3.zero
+
+                local _, yRot, _ = aHead.CFrame:ToEulerAnglesYXZ()
+                local posTopoCabeca = aHead.Position + Vector3.new(0, 2.1, 0)
+                mHrp.CFrame = CFrame.new(posTopoCabeca) * CFrame.Angles(0, yRot, 0)
             end)
         end)
     end
-end})
-
-UI.Button(Tabs.Servidor, { Name = "Sair da cabeça", Description = "Sai da cabeça do jogador", Callback = function()
-    if conexaoSentarCabeca then conexaoSentarCabeca:Disconnect(); conexaoSentarCabeca = nil end
-    pcall(function() LocalPlayer.Character.Humanoid.Sit = false end)
-end})
---]]
-UI.Button(Tabs.Servidor, { Name = "Disconnect", Description = "Desconecta do servidor atual", Callback = function()
-    LocalPlayer:Kick("Disconnected by Rd4X.")
-end})
+})
 
 UI.Button(Tabs.Servidor, {
-    Name = "Menu TP rápido",
-    Description = "Teleport",
+    Name = "Sair da cabeca",
+    Description = "Desativa o HeadSit",
     Callback = function()
-        local menu = Instance.new("Frame", ScreenGui)
-        menu.Size = UDim2.new(0, 220, 0, 300)
-        menu.Position = UDim2.new(0.5, -110, 0.5, -150)
-        menu.BackgroundColor3 = COR_SECUNDARIA
-        menu.BackgroundTransparency = 0.1
-        menu.BorderSizePixel = 0
-        menu.ZIndex = 2000
-
-        local cM = Instance.new("UICorner", menu)
-        cM.CornerRadius = UDim.new(0, 8)
-
-        local titulo = Instance.new("TextLabel", menu)
-        titulo.Size = UDim2.new(1, 0, 0, 30)
-        titulo.BackgroundTransparency = 1
-        titulo.Text = "Teleportar para..."
-        titulo.TextColor3 = COR_TEXTO
-        titulo.TextSize = 12
-        titulo.Font = Enum.Font.GothamBold
-        titulo.ZIndex = 2001
-
-        local scroll = Instance.new("ScrollingFrame", menu)
-        scroll.Size = UDim2.new(1, -10, 1, -40)
-        scroll.Position = UDim2.new(0, 5, 0, 35)
-        scroll.BackgroundTransparency = 1
-        scroll.BorderSizePixel = 0
-        scroll.ScrollBarThickness = 2
-        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        scroll.ZIndex = 2001
-
-        local layout = Instance.new("UIListLayout", scroll)
-        layout.Padding = UDim.new(0, 4)
-
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= LocalPlayer then
-                local b = Instance.new("TextButton", scroll)
-                b.Size = UDim2.new(1, -4, 0, 26)
-                b.BackgroundColor3 = COR_FUNDO
-                b.BackgroundTransparency = 0.3
-                b.BorderSizePixel = 0
-                b.Text = p.Name
-                b.TextColor3 = COR_TEXTO
-                b.TextSize = 10
-                b.Font = Enum.Font.Gotham
-                b.ZIndex = 2002
-
-                local cB = Instance.new("UICorner", b)
-                cB.CornerRadius = UDim.new(0, 6)
-
-                b.MouseButton1Click:Connect(function()
-                    if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
-                        LocalPlayer.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
-                    end
-                    menu:Destroy()
-                end)
-            end
-        end
-
-        local x = Instance.new("TextButton", menu)
-        x.Size = UDim2.new(0, 20, 0, 20)
-        x.Position = UDim2.new(1, -24, 0, 5)
-        x.BackgroundTransparency = 1
-        x.Text = "❌"
-        x.TextColor3 = COR_VERMELHO
-        x.TextSize = 12
-        x.Font = Enum.Font.GothamBold
-        x.ZIndex = 2002
-        x.MouseButton1Click:Connect(function() menu:Destroy() end)
+        pararHeadSit()
     end
 })
 
+UI.Button(Tabs.Principal, {
+    Name = "Disconnect",
+    Description = "Desconecta do servidor atual",
+    Callback = function()
+        LocalPlayer:Kick("Disconnected by Rd4X.")
+    end
+})
+
+local function abrirMenuTpRapido()
+    local antigo = ScreenGui:FindFirstChild("RD4X_MenuTpRapido")
+    if antigo then
+        antigo:Destroy()
+    end
+
+    local menu = Instance.new("Frame", ScreenGui)
+    menu.Name = "RD4X_MenuTpRapido"
+    menu.Size = UDim2.new(0, 220, 0, 300)
+    menu.Position = UDim2.new(0.5, -110, 0.5, -150)
+    menu.BackgroundColor3 = COR_SECUNDARIA
+    menu.BackgroundTransparency = 0
+    menu.BorderSizePixel = 0
+    menu.ZIndex = 2000
+    Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 8)
+
+    local titulo = Instance.new("TextLabel", menu)
+    titulo.Size = UDim2.new(1, 0, 0, 30)
+    titulo.BackgroundTransparency = 1
+    titulo.Text = "Teleportar para..."
+    titulo.TextColor3 = COR_TEXTO
+    titulo.TextSize = 12
+    titulo.Font = Enum.Font.GothamBold
+    titulo.ZIndex = 2001
+
+    local scroll = Instance.new("ScrollingFrame", menu)
+    scroll.Size = UDim2.new(1, -10, 1, -40)
+    scroll.Position = UDim2.new(0, 5, 0, 35)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 2
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.ZIndex = 2001
+
+    local layout = Instance.new("UIListLayout", scroll)
+    layout.Padding = UDim.new(0, 4)
+
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            local b = Instance.new("TextButton", scroll)
+            b.Size = UDim2.new(1, -4, 0, 26)
+            b.BackgroundColor3 = COR_FUNDO
+            b.BackgroundTransparency = 0
+            b.BorderSizePixel = 0
+            b.Text = p.Name
+            b.TextColor3 = COR_TEXTO
+            b.TextSize = 10
+            b.Font = Enum.Font.Gotham
+            b.ZIndex = 2002
+            Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+
+            b.MouseButton1Click:Connect(function()
+                if p.Character and p.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+                end
+                menu:Destroy()
+            end)
+        end
+    end
+
+    local x = Instance.new("TextButton", menu)
+    x.Size = UDim2.new(0, 22, 0, 22)
+    x.Position = UDim2.new(1, -26, 0, 4)
+    x.BackgroundTransparency = 1
+    x.Text = "X"
+    x.TextColor3 = COR_VERMELHO
+    x.TextSize = 12
+    x.Font = Enum.Font.GothamBold
+    x.ZIndex = 2002
+    x.MouseButton1Click:Connect(function()
+        menu:Destroy()
+    end)
+end
+
+UI.Button(Tabs.Servidor, {
+    Name = "Menu TP rapido",
+    Description = "Teleportar para um jogador",
+    Callback = abrirMenuTpRapido
+})
+
 UI.InfoBlock(Tabs.Servidor, {
-    Title = "Posição",
-    Description = "Salvar posição, teleportar, remover (auto-save)",
+    Title = "Posicao",
+    Description = "Salvar posicao, teleportar, remover (auto-save)",
     Icon = "14095421789"
 })
 
 -- =========================================
--- PERSISTÊNCIA (auto-save em JSON)
+-- PERSISTENCIA (auto-save em JSON)
 -- =========================================
 if type(makefolder) == "function" then pcall(makefolder, "Rd4X") end
 local WP_FILE = "Rd4X/waypoints.json"
@@ -312,11 +548,10 @@ local function tableToCFrame(t)
     )
 end
 
-local waypoints = {}
-local function saveWaypoints()
+local function saveWaypoints(lista)
     if type(writefile) ~= "function" then return end
     local serializable = {}
-    for _, wp in ipairs(waypoints) do
+    for _, wp in ipairs(lista) do
         table.insert(serializable, {
             nome = wp.nome,
             cframe = cframeToTable(wp.pos)
@@ -346,13 +581,9 @@ local function loadWaypoints()
     end
     return loaded
 end
-waypoints = loadWaypoints()
 
 local waypoints = loadWaypoints()
 
--- =========================================
--- Container da lista de waypoints salvos
--- =========================================
 local WaypointListContainer = Instance.new("Frame", Tabs.Servidor)
 WaypointListContainer.Size = UDim2.new(1, -4, 0, 0)
 WaypointListContainer.AutomaticSize = Enum.AutomaticSize.Y
@@ -362,6 +593,9 @@ WaypointListContainer.ZIndex = 6
 local wlLayout = Instance.new("UIListLayout", WaypointListContainer)
 wlLayout.Padding = UDim.new(0, 4)
 wlLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local corVerdeclaro = Color3.fromRGB(34, 197, 94)
+local corVermelhoClaro = COR_VERMELHO or Color3.fromRGB(239, 68, 68)
 
 local function refreshWaypoints()
     for _, ch in ipairs(WaypointListContainer:GetChildren()) do
@@ -385,7 +619,7 @@ local function refreshWaypoints()
         local empty = Instance.new("TextLabel", WaypointListContainer)
         empty.Size = UDim2.new(1, 0, 0, 22)
         empty.BackgroundTransparency = 1
-        empty.Text = "Nenhum waypoint. Clique em 'Salvar' acima."
+        empty.Text = "Nenhum waypoint. Clique em 'Salvar' abaixo."
         empty.TextColor3 = COR_TEXTO_CINZA
         empty.TextSize = 9
         empty.Font = Enum.Font.Gotham
@@ -400,7 +634,7 @@ local function refreshWaypoints()
         local row = Instance.new("Frame", WaypointListContainer)
         row.Size = UDim2.new(1, 0, 0, 34)
         row.BackgroundColor3 = COR_SECUNDARIA
-        row.BackgroundTransparency = TRANSP_CARDS
+        row.BackgroundTransparency = 0
         row.BorderSizePixel = 0
         row.ZIndex = 6
         row.LayoutOrder = 1 + i
@@ -421,14 +655,14 @@ local function refreshWaypoints()
         local tpBtn = Instance.new("TextButton", row)
         tpBtn.Size = UDim2.new(0, 42, 1, -10)
         tpBtn.Position = UDim2.new(1, -82, 0, 5)
-        tpBtn.BackgroundColor3 = COR_VERDE
-        tpBtn.BackgroundTransparency = TRANSP_BOTAO_VERDE
+        tpBtn.BackgroundColor3 = corVerdeclaro
+        tpBtn.BackgroundTransparency = 0
         tpBtn.BorderSizePixel = 0
         tpBtn.Text = "TP"
         tpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
         tpBtn.TextSize = 10
         tpBtn.Font = Enum.Font.GothamBold
-        tpBtn.AutoButtonColor = false
+        tpBtn.AutoButtonColor = true
         tpBtn.ZIndex = 8
         Instance.new("UICorner", tpBtn).CornerRadius = UDim.new(0, 5)
 
@@ -442,14 +676,14 @@ local function refreshWaypoints()
         local delBtn = Instance.new("TextButton", row)
         delBtn.Size = UDim2.new(0, 32, 1, -10)
         delBtn.Position = UDim2.new(1, -36, 0, 5)
-        delBtn.BackgroundColor3 = COR_VERMELHO
-        delBtn.BackgroundTransparency = TRANSP_BOTAO_VERDE
+        delBtn.BackgroundColor3 = corVermelhoClaro
+        delBtn.BackgroundTransparency = 0
         delBtn.BorderSizePixel = 0
-        delBtn.Text = "✕"
+        delBtn.Text = "X"
         delBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
         delBtn.TextSize = 11
         delBtn.Font = Enum.Font.GothamBold
-        delBtn.AutoButtonColor = false
+        delBtn.AutoButtonColor = true
         delBtn.ZIndex = 8
         Instance.new("UICorner", delBtn).CornerRadius = UDim.new(0, 5)
 
@@ -460,7 +694,7 @@ local function refreshWaypoints()
                     break
                 end
             end
-            saveWaypoints()      -- 👈 AUTO-SAVE
+            saveWaypoints(waypoints)
             Notify("Waypoint", "Removido: " .. wp.nome, 2)
             refreshWaypoints()
         end)
@@ -469,196 +703,148 @@ end
 
 refreshWaypoints()
 
--- =========================================
--- Botão Salvar (popup nome + auto-save)
--- =========================================
 UI.Button(Tabs.Servidor, {
     Name = "Salvar",
-    Description = "Salva a posição atual com um nome",
+    Description = "Salva a posicao atual com um nome",
     Callback = function()
         if not (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")) then
-            Notify("Waypoint", "Personagem não encontrado!", 2)
+            Notify("Waypoint", "Personagem nao encontrado!", 2)
             return
         end
+
+        local antigoMenu = ScreenGui:FindFirstChild("RD4X_SalvarWaypointMenu")
+        if antigoMenu then
+            antigoMenu:Destroy()
+        end
+
         local posAtual = LocalPlayer.Character.HumanoidRootPart.CFrame
 
-        local menu = Instance.new("Frame", ScreenGui)
-        menu.Size = UDim2.new(0, 260, 0, 160)
-        menu.Position = UDim2.new(0.5, -130, 0.5, -80)
-        menu.BackgroundColor3 = COR_SECUNDARIA
-        menu.BackgroundTransparency = 0.1
+        local menu = Instance.new("Frame")
+        menu.Name = "RD4X_SalvarWaypointMenu"
+        menu.Size = UDim2.new(0, 272, 0, 182)
+        menu.Position = UDim2.new(0.5, -136, 0.5, -91)
+        menu.BackgroundColor3 = COR_SECUNDARIA          -- ✅ tema
+        menu.BackgroundTransparency = 0
         menu.BorderSizePixel = 0
-        menu.ZIndex = 2000
-        Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 8)
+        menu.ZIndex = 2500
+        menu.Parent = ScreenGui
+        Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 10)
 
         local stroke = Instance.new("UIStroke", menu)
-        stroke.Color = COR_VERMELHO
-        stroke.Thickness = 1
+        stroke.Color = corVermelhoClaro
+        stroke.Thickness = 1.4
 
         local titulo = Instance.new("TextLabel", menu)
-        titulo.Size = UDim2.new(1, -20, 0, 20)
-        titulo.Position = UDim2.new(0, 10, 0, 10)
+        titulo.Size = UDim2.new(1, -50, 0, 26)
+        titulo.Position = UDim2.new(0, 12, 0, 10)
         titulo.BackgroundTransparency = 1
         titulo.Text = "Nome do waypoint"
-        titulo.TextColor3 = COR_TEXTO
-        titulo.TextSize = 12
+        titulo.TextColor3 = COR_TEXTO                    -- ✅
+        titulo.TextSize = 13
         titulo.Font = Enum.Font.GothamBold
         titulo.TextXAlignment = Enum.TextXAlignment.Left
-        titulo.ZIndex = 2001
+        titulo.ZIndex = 2501
+
+        local btnFechar = Instance.new("TextButton", menu)
+        btnFechar.Name = "BtnFechar"
+        btnFechar.Size = UDim2.new(0, 28, 0, 28)
+        btnFechar.Position = UDim2.new(1, -40, 0, 9)
+        btnFechar.BackgroundColor3 = corVermelhoClaro
+        btnFechar.BackgroundTransparency = 0
+        btnFechar.BorderSizePixel = 0
+        btnFechar.Text = "X"
+        btnFechar.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btnFechar.TextSize = 14
+        btnFechar.Font = Enum.Font.GothamBold
+        btnFechar.AutoButtonColor = true
+        btnFechar.ZIndex = 2505
+        Instance.new("UICorner", btnFechar).CornerRadius = UDim.new(0, 6)
+        btnFechar.MouseButton1Click:Connect(function()
+            menu:Destroy()
+        end)
 
         local input = Instance.new("TextBox", menu)
-        input.Size = UDim2.new(1, -20, 0, 32)
-        input.Position = UDim2.new(0, 10, 0, 38)
-        input.BackgroundColor3 = COR_FUNDO
-        input.BackgroundTransparency = TRANSP_INPUT
+        input.Size = UDim2.new(1, -24, 0, 34)
+        input.Position = UDim2.new(0, 12, 0, 44)
+        input.BackgroundColor3 = COR_FUNDO               -- ✅
+        input.BackgroundTransparency = 0
         input.BorderSizePixel = 0
         input.Text = ""
         input.PlaceholderText = "Ex: Minha Casa"
-        input.PlaceholderColor3 = COR_TEXTO_CINZA
-        input.TextColor3 = COR_TEXTO
-        input.TextSize = 11
+        input.PlaceholderColor3 = COR_TEXTO_CINZA        -- ✅
+        input.TextColor3 = COR_TEXTO                     -- ✅
+        input.TextSize = 12
         input.Font = Enum.Font.Gotham
         input.ClearTextOnFocus = false
-        input.ZIndex = 2001
-        Instance.new("UICorner", input).CornerRadius = UDim.new(0, 4)
-        Instance.new("UIPadding", input).PaddingLeft = UDim.new(0, 6)
+        input.ZIndex = 2501
+        Instance.new("UICorner", input).CornerRadius = UDim.new(0, 6)
+        Instance.new("UIPadding", input).PaddingLeft = UDim.new(0, 8)
+
+        local inputStroke = Instance.new("UIStroke", input)
+        inputStroke.Color = COR_BORDA                    -- ✅
+        inputStroke.Thickness = 1
 
         local btnSalvar = Instance.new("TextButton", menu)
-        btnSalvar.Size = UDim2.new(1, -20, 0, 30)
-        btnSalvar.Position = UDim2.new(0, 10, 0, 80)
-        btnSalvar.BackgroundColor3 = COR_VERDE
-        btnSalvar.BackgroundTransparency = TRANSP_BOTAO_VERDE
+        btnSalvar.Size = UDim2.new(1, -24, 0, 34)
+        btnSalvar.Position = UDim2.new(0, 12, 0, 88)
+        btnSalvar.BackgroundColor3 = corVerdeclaro
+        btnSalvar.BackgroundTransparency = 0
         btnSalvar.BorderSizePixel = 0
         btnSalvar.Text = "Salvar"
         btnSalvar.TextColor3 = Color3.fromRGB(255, 255, 255)
-        btnSalvar.TextSize = 11
+        btnSalvar.TextSize = 12
         btnSalvar.Font = Enum.Font.GothamBold
-        btnSalvar.AutoButtonColor = false
-        btnSalvar.ZIndex = 2001
-        Instance.new("UICorner", btnSalvar).CornerRadius = UDim.new(0, 5)
+        btnSalvar.AutoButtonColor = true
+        btnSalvar.ZIndex = 2502
+        Instance.new("UICorner", btnSalvar).CornerRadius = UDim.new(0, 6)
 
         local btnCancelar = Instance.new("TextButton", menu)
-        btnCancelar.Size = UDim2.new(1, -20, 0, 22)
-        btnCancelar.Position = UDim2.new(0, 10, 0, 118)
-        btnCancelar.BackgroundTransparency = 1
+        btnCancelar.Size = UDim2.new(1, -24, 0, 30)
+        btnCancelar.Position = UDim2.new(0, 12, 0, 130)
+        btnCancelar.BackgroundColor3 = COR_FUNDO         -- ✅
+        btnCancelar.BackgroundTransparency = 0
+        btnCancelar.BorderSizePixel = 0
         btnCancelar.Text = "Cancelar"
-        btnCancelar.TextColor3 = COR_TEXTO_CINZA
-        btnCancelar.TextSize = 10
-        btnCancelar.Font = Enum.Font.Gotham
-        btnCancelar.ZIndex = 2001
-        btnCancelar.MouseButton1Click:Connect(function() menu:Destroy() end)
+        btnCancelar.TextColor3 = COR_TEXTO               -- ✅
+        btnCancelar.TextSize = 11
+        btnCancelar.Font = Enum.Font.GothamBold
+        btnCancelar.AutoButtonColor = true
+        btnCancelar.ZIndex = 2502
+        Instance.new("UICorner", btnCancelar).CornerRadius = UDim.new(0, 6)
 
-        local x = Instance.new("TextButton", menu)
-        x.Size = UDim2.new(0, 20, 0, 20)
-        x.Position = UDim2.new(1, -24, 0, 5)
-        x.BackgroundTransparency = 1
-        x.Text = "❌"
-        x.TextColor3 = COR_VERMELHO
-        x.TextSize = 12
-        x.Font = Enum.Font.GothamBold
-        x.ZIndex = 2002
-        x.MouseButton1Click:Connect(function() menu:Destroy() end)
+        local cancelStroke = Instance.new("UIStroke", btnCancelar)
+        cancelStroke.Color = COR_BORDA                   -- ✅
+        cancelStroke.Thickness = 1
+
+        btnCancelar.MouseButton1Click:Connect(function()
+            menu:Destroy()
+        end)
 
         local function salvar()
             local nome = input.Text
             if nome == "" then nome = "Local " .. (#waypoints + 1) end
             table.insert(waypoints, {nome = nome, pos = posAtual})
-            saveWaypoints()      -- 👈 AUTO-SAVE
+            saveWaypoints(waypoints)
             Notify("Waypoint", "Salvo: " .. nome, 2)
             menu:Destroy()
             refreshWaypoints()
         end
 
         btnSalvar.MouseButton1Click:Connect(salvar)
-        input.FocusLost:Connect(function(enter) if enter then salvar() end end)
+        input.FocusLost:Connect(function(enter)
+            if enter then salvar() end
+        end)
     end
 })
 
--- =========================================
--- Botão "Limpar todos" (auto-save também)
--- =========================================
 UI.Button(Tabs.Servidor, {
     Name = "Limpar todos",
     Description = "Apaga todos os waypoints salvos",
     Callback = function()
         waypoints = {}
-        saveWaypoints()      -- 👈 AUTO-SAVE (grava array vazio)
+        saveWaypoints(waypoints)
         refreshWaypoints()
         Notify("Waypoint", "Todos removidos!", 2)
-    end
-})
-
--- =========================================
--- Menu TP rápido (jogadores) — inalterado
--- =========================================
-UI.Button(Tabs.Servidor, {
-    Name = "Menu TP rápido",
-    Description = "Teleportar para um jogador",
-    Callback = function()
-        local menu = Instance.new("Frame", ScreenGui)
-        menu.Size = UDim2.new(0, 220, 0, 300)
-        menu.Position = UDim2.new(0.5, -110, 0.5, -150)
-        menu.BackgroundColor3 = COR_SECUNDARIA
-        menu.BackgroundTransparency = 0.1
-        menu.BorderSizePixel = 0
-        menu.ZIndex = 2000
-        Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 8)
-
-        local titulo = Instance.new("TextLabel", menu)
-        titulo.Size = UDim2.new(1, 0, 0, 30)
-        titulo.BackgroundTransparency = 1
-        titulo.Text = "Teleportar para..."
-        titulo.TextColor3 = COR_TEXTO
-        titulo.TextSize = 12
-        titulo.Font = Enum.Font.GothamBold
-        titulo.ZIndex = 2001
-
-        local scroll = Instance.new("ScrollingFrame", menu)
-        scroll.Size = UDim2.new(1, -10, 1, -40)
-        scroll.Position = UDim2.new(0, 5, 0, 35)
-        scroll.BackgroundTransparency = 1
-        scroll.BorderSizePixel = 0
-        scroll.ScrollBarThickness = 2
-        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        scroll.ZIndex = 2001
-
-        local layout = Instance.new("UIListLayout", scroll)
-        layout.Padding = UDim.new(0, 4)
-
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= LocalPlayer then
-                local b = Instance.new("TextButton", scroll)
-                b.Size = UDim2.new(1, -4, 0, 26)
-                b.BackgroundColor3 = COR_FUNDO
-                b.BackgroundTransparency = 0.3
-                b.BorderSizePixel = 0
-                b.Text = p.Name
-                b.TextColor3 = COR_TEXTO
-                b.TextSize = 10
-                b.Font = Enum.Font.Gotham
-                b.ZIndex = 2002
-                Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
-
-                b.MouseButton1Click:Connect(function()
-                    if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
-                        LocalPlayer.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
-                    end
-                    menu:Destroy()
-                end)
-            end
-        end
-
-        local x = Instance.new("TextButton", menu)
-        x.Size = UDim2.new(0, 20, 0, 20)
-        x.Position = UDim2.new(1, -24, 0, 5)
-        x.BackgroundTransparency = 1
-        x.Text = "❌"
-        x.TextColor3 = COR_VERMELHO
-        x.TextSize = 12
-        x.Font = Enum.Font.GothamBold
-        x.ZIndex = 2002
-        x.MouseButton1Click:Connect(function() menu:Destroy() end)
     end
 })
 
@@ -666,208 +852,189 @@ UI.Button(Tabs.Servidor, {
 -- ABA CARROS
 --------------------------------------------------------------------------------
 UI.InfoBlock(Tabs.Carros, {
-Title = "Speed",
-Description = "Velocidade do carro",
-Icon = "82734412385826"
+    Title = "Velocidade e Arrancada",
+    Description = "Controle por slider com ligar/desligar no assento do motorista",
+    Icon = "82734412385826"
 })
-local velocidadeCarroInput, forcaArrancadaInput = 50, 100
 
-UI.Input(Tabs.Carros, { Name = "Velocidade do Carro", CurrentValue = "50", PlaceholderText = "Velocidade...", Callback = function(v) velocidadeCarroInput = tonumber(v) or 50 end })
-UI.Button(Tabs.Carros, { Name = "Inserir Velocidade", Description = "aplicar car speed < Pode ter falhas >", Callback = function()
-    pcall(function() LocalPlayer.Character.Humanoid.SeatPart.MaxSpeed = velocidadeCarroInput end)
-end})
+local velocidadeCarroAlvo = 80
+local forcaArrancadaAlvo = 150
 
-UI.Input(Tabs.Carros, { Name = "Força de Arrancada", CurrentValue = "100", PlaceholderText = "Força...", Callback = function(v) forcaArrancadaInput = tonumber(v) or 100 end })
-UI.Button(Tabs.Carros, { Name = "Definir Arrancada", Description = "Aplica a força de arrancada no carro", Callback = function()
-    pcall(function() LocalPlayer.Character.Humanoid.SeatPart.Torque = forcaArrancadaInput end)
-end})
---[[
-UI.InfoBlock(Tabs.Carros, {
-Title = "Carros Bloqueados",
-Description = "Desbloqueie Carros Bloqueados",
-Icon = "82734412385826"
-})
-UI.Button(Tabs.Carros, { Name = "Desbloquear carros", Description = "Permite dirigir qualquer carro", Callback = function()
-    pcall(function()
-        for _, v in ipairs(Workspace:GetDescendants()) do
-            if v:IsA("VehicleSeat") then v.Disabled = false; v.Locked = false end
-        end
-    end)
-end})
+local carSpeedAtivo = false
+local carTorqueAtivo = false
+local carLoopAtivo = false
 
+local function obterVehicleSeatMotorista()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local seat = hum and hum.SeatPart
+    if seat and seat:IsA("VehicleSeat") then
+        return seat, hum
+    end
+    return nil, hum
+end
 
-UI.Button(Tabs.Carros, { Name = "Fly Car", Description = "Carrega o script de carro voador", Callback = function()
-    Notify("Carros", "Carregando Fly Car...", 2)
+local function iniciarLoopCarro()
+    if carLoopAtivo then return end
+    carLoopAtivo = true
+
     task.spawn(function()
-        pcall(function()
-            loadstring(game:HttpGet("https://raw.githubusercontent.com/willthingVN/script-lua/refs/heads/main/Vehicle%20Fly%20Gui.lua"))()
-        end)
-    end)
-end})
---]]
---[[
-local rainbowCarAtivo = false
-UI.Toggle(Tabs.Carros, {
-    Name = "RGB Car",
-    CurrentValue = false,
-    Callback = function(state)
-        rainbowCarAtivo = state
-        if rainbowCarAtivo then
-            task.spawn(function()
-                local RE = ReplicatedStorage:FindFirstChild("RE")
-                local carColorRemote = RE and RE:FindFirstChild("1Ca1rColo1r")
-                local hue = 0
-                while rainbowCarAtivo do
-                    local char = LocalPlayer.Character
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
-                    if hum and hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then
-                        hue = (hue + 0.01) % 1
-                        local corRGB = Color3.fromHSV(hue, 1, 1)
-                        if carColorRemote then
-                            pcall(function() carColorRemote:FireServer("PickingCarColor", corRGB) end)
+        while carLoopAtivo and (carSpeedAtivo or carTorqueAtivo) do
+            local seat, hum = obterVehicleSeatMotorista()
+            if seat and hum then
+                pcall(function()
+                    local veiculo = seat:FindFirstAncestorOfClass("Model")
+
+                    if carSpeedAtivo then
+                        seat.MaxSpeed = math.max(seat.MaxSpeed, velocidadeCarroAlvo)
+
+                        if math.abs(seat.Throttle) > 0.05 then
+                            local frente = seat.CFrame.LookVector
+                            local velAtual = seat.AssemblyLinearVelocity
+                            local velDesejada = frente * (velocidadeCarroAlvo * seat.Throttle)
+                            local novaVel = Vector3.new(
+                                velDesejada.X,
+                                velAtual.Y,
+                                velDesejada.Z
+                            )
+                            seat.AssemblyLinearVelocity = velAtual:Lerp(novaVel, 0.35)
                         end
-                        local veiculo = hum.SeatPart:FindFirstAncestorOfClass("Model")
+                    end
+
+                    if carTorqueAtivo then
+                        seat.Torque = math.max(seat.Torque, forcaArrancadaAlvo)
+
+                        if math.abs(seat.Throttle) > 0.05 and seat.AssemblyLinearVelocity.Magnitude < (velocidadeCarroAlvo * 0.7) then
+                            local frente = seat.CFrame.LookVector
+                            local impulso = frente * (seat.Throttle * (forcaArrancadaAlvo * 0.18))
+                            seat.AssemblyLinearVelocity = seat.AssemblyLinearVelocity + Vector3.new(impulso.X, 0, impulso.Z)
+                        end
+
                         if veiculo then
-                            for _, part in ipairs(veiculo:GetDescendants()) do
-                                if part:IsA("BasePart") and part.Name ~= "Seat" then
-                                    pcall(function() part.Color = corRGB end)
+                            for _, obj in ipairs(veiculo:GetDescendants()) do
+                                if obj:IsA("CylindricalConstraint") and obj.MotorMaxTorque then
+                                    obj.MotorMaxTorque = math.max(obj.MotorMaxTorque, forcaArrancadaAlvo * 10)
+                                elseif obj:IsA("SpringConstraint") and obj.MaxForce then
+                                    obj.MaxForce = math.max(obj.MaxForce, forcaArrancadaAlvo * 10)
                                 end
                             end
                         end
                     end
-                    task.wait(0.1)
-                end
-            end)
+                end)
+            end
+
+            task.wait(0.05)
         end
-    end
-})
-
-local autoDriveAtivo = false
-local destinoSelecionado = "🏛️ Praça"
-local LOCAIS_BROOKHAVEN = {
-    ["🏛️ Praça"]            = Vector3.new(-26, 7, 1),
-    ["🏥 Hospital"]         = Vector3.new(-317, 5, 21),
-    ["⛰️ Morro"]            = Vector3.new(-349, 66, -458),
-    ["🌲 Floresta"]         = Vector3.new(-254, 7, 1089),
-    ["🩳 Praia"]            = Vector3.new(-231, 0, 742),
-    ["🐥 Fazenda"]          = Vector3.new(-852, 3, -84),
-    ["🐴 Celeiro"]          = Vector3.new(-831, 3, -287),
-    ["🛏️ Hotel"]            = Vector3.new(168, 4, 161),
-    ["⛽ Posto de Gasolina"] = Vector3.new(157, 4, -301),
-    ["🚁 Heli + Drone"]     = Vector3.new(-695, 260, 790),
-    ["🏠 Casa Abandonada"]  = Vector3.new(1036, 6, 54),
-    ["⛵ Iate"]             = Vector3.new(-128, 32, 850),
-    ["🔌 Usina de Energia"] = Vector3.new(228, 4, 813),
-}
-
-
-local function obterListaPiloto()
-    local lista = {}
-    for nomeLocal, _ in pairs(LOCAIS_BROOKHAVEN) do table.insert(lista, nomeLocal) end
-    for _, p in ipairs(Players:GetPlayers()) do table.insert(lista, "👤 " .. p.Name) end
-    return lista
+        carLoopAtivo = false
+    end)
 end
 
-local dropdownPiloto = UI.Dropdown(Tabs.Carros, {
-    Name = "🎯 Selecione o Destino (Local ou Player)",
-    Options = obterListaPiloto(),
-    CurrentOption = {"🏛️ Praça"},
-    Callback = function(opt) if opt and opt[1] then destinoSelecionado = opt[1] end end
-})
-
-UI.Button(Tabs.Carros, {
-    Name = "ERROR",
-    Description = "ERROR",
-    Callback = function()
-        dropdownPiloto:Refresh(obterListaPiloto())
-        Notify("Carros", "INDISPONÍVEL", 2)
+UI.Slider(Tabs.Carros, {
+    Name = "Velocidade do Carro",
+    Min = 20,
+    Max = 250,
+    CurrentValue = velocidadeCarroAlvo,
+    Suffix = "",
+    Callback = function(val)
+        velocidadeCarroAlvo = tonumber(val) or 80
     end
 })
 
-
 UI.Toggle(Tabs.Carros, {
-    Name = "Piloto Automático < Em Breve >",
+    Name = "Ligar / Desligar Velocidade",
     CurrentValue = false,
-    Callback = function(state)
-        autoDriveAtivo = state
-        if autoDriveAtivo then
-            Notify("Carros", "Piloto Automático ligado! Destino: " .. destinoSelecionado, 3)
-            task.spawn(function()
-                while autoDriveAtivo do
-                    local char = LocalPlayer.Character
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
-                    local seat = hum and hum.SeatPart
-                    if seat and seat:IsA("VehicleSeat") then
-                        local veiculo = seat:FindFirstAncestorOfClass("Model") or seat.Parent
-                        local posAlvo = nil
-                        if LOCAIS_BROOKHAVEN[destinoSelecionado] then
-                            posAlvo = LOCAIS_BROOKHAVEN[destinoSelecionado]
-                        else
-                            local nomeLimpo = destinoSelecionado:gsub("👤 ", "")
-                            local alvo = Players:FindFirstChild(nomeLimpo)
-                            if alvo and alvo.Character and alvo.Character:FindFirstChild("HumanoidRootPart") then
-                                posAlvo = alvo.Character.HumanoidRootPart.Position
-                            end
-                        end
-                        if veiculo and posAlvo then
-                            local posCarro = seat.Position
-                            local direcao = (Vector3.new(posAlvo.X, posCarro.Y, posAlvo.Z) - posCarro).Unit
-                            if (Vector3.new(posAlvo.X, posCarro.Y, posAlvo.Z) - posCarro).Magnitude > 8 then
-                                pcall(function()
-                                    seat.AssemblyLinearVelocity = direcao * 50
-                                    veiculo:PivotTo(CFrame.new(posCarro, Vector3.new(posAlvo.X, posCarro.Y, posAlvo.Z)))
-                                end)
-                            else
-                                pcall(function() seat.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end)
-                                Notify("Carros", "🏁 Você chegou ao destino!", 2)
-                                autoDriveAtivo = false
-                                break
-                            end
-                        end
-                    else
-                        Notify("Carros", "Entre no banco do motorista!", 3)
-                        autoDriveAtivo = false
-                        break
-                    end
-                    task.wait(0.05)
-                end
-            end)
+    Callback = function(estado)
+        carSpeedAtivo = estado
+        if estado then
+            iniciarLoopCarro()
+            Notify("Carros", "Velocidade ativada (" .. tostring(velocidadeCarroAlvo) .. ")", 2)
         else
-            Notify("Carros", "Piloto Automático Desativado", 2)
+            Notify("Carros", "Velocidade desativada", 2)
         end
     end
 })
---]]
+
+UI.Slider(Tabs.Carros, {
+    Name = "Arrancada",
+    Min = 50,
+    Max = 500,
+    CurrentValue = forcaArrancadaAlvo,
+    Suffix = "",
+    Callback = function(val)
+        forcaArrancadaAlvo = tonumber(val) or 150
+    end
+})
+
+UI.Toggle(Tabs.Carros, {
+    Name = "Ligar / Desligar Arrancada",
+    CurrentValue = false,
+    Callback = function(estado)
+        carTorqueAtivo = estado
+        if estado then
+            iniciarLoopCarro()
+            Notify("Carros", "Arrancada ativada (" .. tostring(forcaArrancadaAlvo) .. ")", 2)
+        else
+            Notify("Carros", "Arrancada desativada", 2)
+        end
+    end
+})
 
 UI.InfoBlock(Tabs.Carros, {
-Title = "Bring carros",
-Description = "Bring cars",
-Icon = "82734412385826"
+    Title = "Bring carros",
+    Description = "Puxar veiculos disponiveis",
+    Icon = "82734412385826"
 })
+
 UI.Button(Tabs.Carros, {
-    Name = "Bring All Vehicles (Indisponível no momento)",
-    Description = "Puxa todos os carros do srv",
+    Name = "Bring All Vehicles",
+    Description = "Puxa os veiculos disponiveis para a sua frente",
     Callback = function()
         local char = LocalPlayer.Character
         local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if not hrp then Notify("Carros", "Character not found ", 2); return end
-        local posicaoFrente = hrp.CFrame + (hrp.CFrame.LookVector * 10)
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hrp then
+            Notify("Carros", "Personagem nao encontrado.", 2)
+            return
+        end
+
+        local meuVeiculo = (hum and hum.SeatPart) and (hum.SeatPart:FindFirstAncestorOfClass("Model") or hum.SeatPart.Parent) or nil
+        local veiculosProcessados = {}
         local quantidadePuxada = 0
-        pcall(function()
-            for _, obj in ipairs(Workspace:GetDescendants()) do
-                if obj:IsA("VehicleSeat") and not obj.Occupant then
-                    local veiculo = obj:FindFirstAncestorOfClass("Model") or obj.Parent
-                    if veiculo and veiculo:IsA("Model") then
-                        veiculo:PivotTo(posicaoFrente + Vector3.new(0, quantidadePuxada * 3, 0))
-                        quantidadePuxada = quantidadePuxada + 1
+
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("VehicleSeat") then
+                local veiculo = obj:FindFirstAncestorOfClass("Model")
+                if veiculo and veiculo ~= meuVeiculo and not veiculosProcessados[veiculo] then
+                    if not obj.Occupant then
+                        veiculosProcessados[veiculo] = true
+                        local ok = pcall(function()
+                            local coluna = quantidadePuxada % 4
+                            local linha = math.floor(quantidadePuxada / 4)
+                            local offset = Vector3.new((coluna - 1.5) * 9, 2.5, -(12 + linha * 12))
+                            local destinoCF = hrp.CFrame * CFrame.new(offset)
+
+                            veiculo:PivotTo(destinoCF)
+
+                            for _, part in ipairs(veiculo:GetDescendants()) do
+                                if part:IsA("BasePart") then
+                                    part.AssemblyLinearVelocity = Vector3.zero
+                                    part.AssemblyAngularVelocity = Vector3.zero
+                                end
+                            end
+                        end)
+
+                        if ok then
+                            quantidadePuxada = quantidadePuxada + 1
+                        end
                     end
                 end
             end
-        end)
+        end
+
         if quantidadePuxada > 0 then
-            Notify("Carros", " " .. quantidadePuxada .. " carros puxados até você!", 3)
+            Notify("Carros", tostring(quantidadePuxada) .. " veiculo(s) puxado(s)!", 3)
         else
-            Notify("Carros", "Nenhum carro encontrado, tente de novo.", 2)
+            Notify("Carros", "Nenhum veiculo livre encontrado no servidor.", 2)
         end
     end
 })
@@ -877,21 +1044,21 @@ UI.Button(Tabs.Carros, {
 --------------------------------------------------------------------------------
 UI.Paragraph(Tabs.Casas, {
     Title = "Aviso do RD4X!",
-    Content = "Aguarde atualizações, em breve estará disponível!",
+    Content = "Aguarde atualizacoes, em breve estara disponivel!",
     Icon = "18923169586",
     Height = 55
 })
 
--- =========================
+--------------------------------------------------------------------------------
 -- CONTROLES DA ABA RGB
--- =========================
+--------------------------------------------------------------------------------
 _G.RD4X_RGB = _G.RD4X_RGB or {
     Ativo = true,
-    Alvo = "Nome e Bio",          -- "Nome e Bio", "Apenas Nome", "Apenas Bio"
-    Modo = "RGB Completo",        -- "RGB Completo", "Gradiente", "Cor Única"
-    FamiliaCor = "Azul",          -- "Azul", "Vermelho", "Verde", "Roxo", "Rosa", "Amarelo"
-    Intensidade = "Vibrante",     -- "Suave", "Equilibrada", "Vibrante"
-    Velocidade = 65               -- 1 até 100
+    Alvo = "Nome e Bio",
+    Modo = "RGB Completo",
+    FamiliaCor = "Azul",
+    Intensidade = "Vibrante",
+    Velocidade = 65
 }
 
 local INTENSIDADES_RGB = {
@@ -920,7 +1087,7 @@ local function calcularCorRGB(ciclo)
     local cfg = _G.RD4X_RGB
     local inten = INTENSIDADES_RGB[cfg.Intensidade] or INTENSIDADES_RGB["Vibrante"]
 
-    if cfg.Modo == "Cor Única" then
+    if cfg.Modo == "Cor Unica" then
         local faixa = FAIXAS_GRADIENTE[cfg.FamiliaCor] or FAIXAS_GRADIENTE["Azul"]
         local meio = (faixa.min + faixa.max) * 0.5
         return Color3.fromHSV(meio, inten.sat, inten.val)
@@ -934,11 +1101,76 @@ local function calcularCorRGB(ciclo)
     end
 end
 
+_G.RD4X_RGB.ObterVelocidade = obterParametrosVelocidade
+_G.RD4X_RGB.CalcularCor = calcularCorRGB
+
+local rgbLoopId = 0
+
+local function iniciarLoopRGB()
+    rgbLoopId = rgbLoopId + 1
+    local meuLoopId = rgbLoopId
+    local minhaSessao = _G.RD4X_SessionId
+
+    task.spawn(function()
+        local ciclo = 0
+
+        -- 🔑 Espera ativamente pelo remote (até 30s)
+        local rpColor
+        local tentativas = 0
+        repeat
+            task.wait(0.3)
+            local RE = ReplicatedStorage:FindFirstChild("RE")
+            rpColor = RE and RE:FindFirstChild("1RPNam1eColo1r")
+            tentativas = tentativas + 1
+        until rpColor or tentativas >= 100
+
+        if not rpColor then
+            warn("[RD4X] RGB: remote 1RPNam1eColo1r não encontrado.")
+            return
+        end
+
+        while _G.RD4X_RGB
+            and _G.RD4X_RGB.Ativo
+            and meuLoopId == rgbLoopId
+            and (minhaSessao == nil or _G.RD4X_SessionId == minhaSessao) do
+
+            local cfg = _G.RD4X_RGB
+
+            -- Revalida remote (pode ter sumido após respawn)
+            if not rpColor.Parent then
+                local RE = ReplicatedStorage:FindFirstChild("RE")
+                rpColor = RE and RE:FindFirstChild("1RPNam1eColo1r")
+                if not rpColor then
+                    task.wait(0.5)
+                    continue
+                end
+            end
+
+            local passo, delay = obterParametrosVelocidade(cfg.Velocidade)
+            ciclo = (ciclo + passo) % 1
+            local corAtual = calcularCorRGB(ciclo)
+
+            local usarNome = (cfg.Alvo == "Nome e Bio" or cfg.Alvo == "Apenas Nome")
+            local usarBio = (cfg.Alvo == "Nome e Bio" or cfg.Alvo == "Apenas Bio")
+
+            if usarNome then
+                pcall(function() rpColor:FireServer("PickingRPNameColor", corAtual) end)
+            end
+            if usarBio then
+                pcall(function() rpColor:FireServer("PickingRPBioColor", corAtual) end)
+            end
+
+            task.wait(delay)
+        end
+    end)
+end
+
 local rgbTab = Tabs.Rgb
-UI.InfoBlock(Tabs.Rgb, {
-Title = "RGB | Speed RGB",
-Description = "Ative, desative e ajuste aqui suas opções de RGB.",
-Icon = "107865760439298"
+
+UI.InfoBlock(rgbTab, {
+    Title = "RGB | Speed RGB",
+    Description = "Ative, desative e ajuste aqui suas opcoes de RGB.",
+    Icon = "107865760439298"
 })
 
 UI.Toggle(rgbTab, {
@@ -953,8 +1185,6 @@ UI.Toggle(rgbTab, {
         end
     end
 })
-
-
 
 UI.Slider(rgbTab, {
     Name = "Velocidade do RGB",
@@ -980,7 +1210,7 @@ UI.Dropdown(rgbTab, {
 
 UI.Dropdown(rgbTab, {
     Name = "Modo de Cor",
-    Options = { "RGB Completo", "Gradiente", "Cor Única" },
+    Options = { "RGB Completo", "Gradiente", "Cor Unica" },
     CurrentOption = { _G.RD4X_RGB.Modo },
     Callback = function(opt)
         if opt and opt[1] then
@@ -1010,92 +1240,17 @@ UI.Dropdown(rgbTab, {
         end
     end
 })
-local rgbLoopId = 0
 
-function iniciarLoopRGB()
-    rgbLoopId = rgbLoopId + 1
-    local meuLoopId = rgbLoopId
-    local minhaSessao = _G.RD4X_SessionId
-
-    task.spawn(function()
-        local ciclo = 0
-        while _G.RD4X_RGB
-            and _G.RD4X_RGB.Ativo
-            and meuLoopId == rgbLoopId
-            and (minhaSessao == nil or _G.RD4X_SessionId == minhaSessao) do
-
-            local cfg = _G.RD4X_RGB
-            local RE = ReplicatedStorage:FindFirstChild("RE")
-            local rpColor = RE and RE:FindFirstChild("1RPNam1eColo1r")
-
-            local passo, delay = obterParametrosVelocidade(cfg.Velocidade)
-            ciclo = (ciclo + passo) % 1
-            local corAtual = calcularCorRGB(ciclo)
-
-            local usarNome = (cfg.Alvo == "Nome e Bio" or cfg.Alvo == "Apenas Nome")
-            local usarBio = (cfg.Alvo == "Nome e Bio" or cfg.Alvo == "Apenas Bio")
-
-            if rpColor and rpColor.Parent then
-                if usarNome then
-                    pcall(function()
-                        rpColor:FireServer("PickingRPNameColor", corAtual)
-                    end)
-                end
-                if usarBio then
-                    pcall(function()
-                        rpColor:FireServer("PickingRPBioColor", corAtual)
-                    end)
-                end
-            end
-
-            task.wait(delay)
-        end
-    end)
-end
-
--- =========================
--- LOOP DO RGB (CONTROLADO)
--- =========================
-local rgbTaskRodando = false
-
-local function iniciarLoopRGB()
-    if rgbTaskRodando then return end
-    rgbTaskRodando = true
-
-    task.spawn(function()
-        local ciclo = 0
-        while _G.RD4X_RGB and _G.RD4X_RGB.Ativo do
-            local cfg = _G.RD4X_RGB
-            local RE = ReplicatedStorage:FindFirstChild("RE")
-            local rpColor = RE and RE:FindFirstChild("1RPNam1eColo1r")
-
-            local passo, delay = obterParametrosVelocidade(cfg.Velocidade)
-            ciclo = (ciclo + passo) % 1
-            local corAtual = calcularCorRGB(ciclo)
-
-            local usarNome = (cfg.Alvo == "Nome e Bio" or cfg.Alvo == "Apenas Nome")
-            local usarBio = (cfg.Alvo == "Nome e Bio" or cfg.Alvo == "Apenas Bio")
-
-            if rpColor and rpColor.Parent then
-                if usarNome then
-                    pcall(function()
-                        rpColor:FireServer("PickingRPNameColor", corAtual)
-                    end)
-                end
-                if usarBio then
-                    pcall(function()
-                        rpColor:FireServer("PickingRPBioColor", corAtual)
-                    end)
-                end
-            end
-
-            task.wait(delay)
-        end
-        rgbTaskRodando = false
-    end)
-end
+-- ==========================================================
+-- AUTO-REINÍCIO DO RGB APÓS RESPAWN
+-- ==========================================================
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(2)
+    if _G.RD4X_RGB and _G.RD4X_RGB.Ativo then
+        iniciarLoopRGB()
+    end
+end)
 
 if _G.RD4X_RGB.Ativo then
     iniciarLoopRGB()
 end
-
