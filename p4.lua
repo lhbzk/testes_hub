@@ -70,25 +70,37 @@ UI.InfoBlock(Tabs.Protecao, {
     Icon = "5197571759"
 })
 
-local antiAfkConectado = false
-UI.Button(Tabs.Protecao, {
+local antiAfkAtivo = false
+local conexaoIdled = nil
+
+UI.Toggle(Tabs.Protecao, {
     Name = "Anti-AFK (Evita Desconexão)",
-    Description = "Evita desconexão por inatividade",
-    Callback = function()
-        if not antiAfkConectado then
-            antiAfkConectado = true
+    CurrentValue = false,
+    Callback = function(state)
+        antiAfkAtivo = state
+
+        if conexaoIdled then
+            conexaoIdled:Disconnect()
+            conexaoIdled = nil
+        end
+
+        if antiAfkAtivo then
             pcall(function()
                 local vu = game:GetService("VirtualUser")
-                LocalPlayer.Idled:Connect(function()
+                conexaoIdled = LocalPlayer.Idled:Connect(function()
+                    if not antiAfkAtivo then return end
                     vu:Button2Down(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
                     task.wait(0.5)
                     vu:Button2Up(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
                 end)
             end)
+            Notify("Proteção", "Anti-AFK ativado", 2)
+        else
+            Notify("Proteção", "Anti-AFK desativado.", 2)
         end
-        Notify("Proteção", "Enabled", 3)
     end
 })
+
 
 -- Invisibilidade limpa (salva transparência original e não deixa bloco cinza)
 local invisivelAtivo = false
@@ -101,7 +113,7 @@ local function aplicarInvisibilidade(char, esconder)
             if obj:IsA("BasePart") or obj:IsA("Decal") then
                 if esconder then
                     if transparenciasOriginais[obj] == nil then
-                        transparenciesOriginais[obj] = obj.Transparency
+                        transparenciasOriginais[obj] = obj.Transparency
                     end
                     obj.Transparency = 1
                 else
@@ -115,7 +127,7 @@ local function aplicarInvisibilidade(char, esconder)
         end
     end
     if not esconder then
-        table.clear(transparenciesOriginais)
+        table.clear(transparenciasOriginais)
     end
 end
 
@@ -496,14 +508,65 @@ UI.Button(Tabs.Config, {
 })
 
 UI.Button(Tabs.Config, {
-    Name = "Minimizar",
-    Description = "Fecha a interface do hub",
+    Name = "Fechar Script",
+    Description = "Destrói toda a interface e encerra o script",
     Callback = function()
-        if MainFrame then
-            MainFrame.Visible = false
+        Notify("RD4X Hub", "Encerrando script...", 1.5)
+        task.wait(0.2)
+
+        pcall(function()
+            _G.RD4X_SessionId = (_G.RD4X_SessionId or 0) + 1
+            _G.RD4X_BolhasAtivas = false
+            _G.RD4X_BordaPulsando = false
+        end)
+
+        pcall(function()
+            if _G.RD4X_MusicaFundo then
+                _G.RD4X_MusicaFundo:Stop()
+                _G.RD4X_MusicaFundo:Destroy()
+                _G.RD4X_MusicaFundo = nil
+            end
+        end)
+
+        local nomesGuis = {
+            "Rd4XHubOficial",
+            "Rd4XHubVIP",
+            "Rd4X_Ad_Anuncio",
+            "RD4X_LoadingPreview",
+            "RD4X_Incompatible"
+        }
+
+        local locais = { CoreGui }
+        if type(gethui) == "function" then
+            local ok, hui = pcall(gethui)
+            if ok and hui then
+                table.insert(locais, hui)
+            end
         end
-    end,
+        local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if playerGui then
+            table.insert(locais, playerGui)
+        end
+
+        for _, parentAlvo in ipairs(locais) do
+            for _, nome in ipairs(nomesGuis) do
+                local guiAlvo = parentAlvo:FindFirstChild(nome)
+                if guiAlvo then
+                    pcall(function()
+                        guiAlvo:Destroy()
+                    end)
+                end
+            end
+        end
+
+        pcall(function()
+            if ScreenGui and ScreenGui.Parent then
+                ScreenGui:Destroy()
+            end
+        end)
+    end
 })
+
 
 UI.Paragraph(Tabs.Config, {
     Title = "Sobre",
@@ -816,27 +879,7 @@ end)
 
 Notify("RD4X Hub", "Interface carregada com sucesso!", 4)
 
---------------------------------------------------------------------------------
--- MÚSICA DE FUNDO (MANTIDO SEM MEXER)
---------------------------------------------------------------------------------
-_G.RD4X_MusicaFundo = Instance.new("Sound", SoundService)
-_G.RD4X_MusicaFundo.SoundId = "rbxassetid://1843525279"
-_G.RD4X_MusicaFundo.Volume = 0.15
-_G.RD4X_MusicaFundo.Looped = true
 
-UI.Button(Tabs.Outros, {
-    Name = "🎵 Play/Pause Música",
-    Description = "Liga ou desliga a música de fundo",
-    Callback = function()
-        if _G.RD4X_MusicaFundo.IsPlaying then
-            _G.RD4X_MusicaFundo:Pause()
-            Notify("Música", "Música pausada", 2)
-        else
-            _G.RD4X_MusicaFundo:Play()
-            Notify("Música", "Música tocando", 2)
-        end
-    end
-})
 
 --------------------------------------------------------------------------------
 -- EFEITO DE CONFETE
@@ -1483,4 +1526,4 @@ if UsuarioAutorizado or _G.RD4X_Autorizado == nil then
             BackgroundTransparency = TRANSP_FUNDO
         }):Play()
     end)
-end
+end 
