@@ -1360,25 +1360,32 @@ function UI.Toggle(parent, opts)
     return { Set = function(v) state = v update() if opts.Callback then pcall(opts.Callback, v) end end }
 end
 
+
 _G.RD4X_DropdownAberto = _G.RD4X_DropdownAberto or nil
 
 function UI.Dropdown(parent, opts)
-    local container = Instance.new("Frame", parent)
+    opts = opts or {}
+
+    local container = Instance.new("Frame")
+    container.Name = "RD4X_Dropdown"
     container.Size = UDim2.new(1, -4, 0, 32)
     container.BackgroundColor3 = COR_SECUNDARIA
     container.BackgroundTransparency = TRANSP_CARDS
     container.BorderSizePixel = 0
     container.ClipsDescendants = false
     container.ZIndex = 8
+    container.Parent = parent
+
     Instance.new("UICorner", container).CornerRadius = UDim.new(0, 6)
 
-    local btn = Instance.new("TextButton", container)
+    local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
     btn.BackgroundTransparency = 1
     btn.Text = ""
     btn.ZIndex = 9
+    btn.Parent = container
 
-    local label = Instance.new("TextLabel", btn)
+    local label = Instance.new("TextLabel")
     label.Size = UDim2.new(0.6, -10, 1, 0)
     label.Position = UDim2.new(0, 10, 0, 0)
     label.BackgroundTransparency = 1
@@ -1387,9 +1394,10 @@ function UI.Dropdown(parent, opts)
     label.TextSize = 10
     label.Font = Enum.Font.Gotham
     label.TextXAlignment = Enum.TextXAlignment.Left
-    label.ZIndex = 9
+    label.ZIndex = 10
+    label.Parent = btn
 
-    local currentLabel = Instance.new("TextLabel", btn)
+    local currentLabel = Instance.new("TextLabel")
     currentLabel.Size = UDim2.new(0.4, -20, 1, 0)
     currentLabel.Position = UDim2.new(0.6, 0, 0, 0)
     currentLabel.BackgroundTransparency = 1
@@ -1398,9 +1406,10 @@ function UI.Dropdown(parent, opts)
     currentLabel.TextSize = 10
     currentLabel.Font = Enum.Font.GothamMedium
     currentLabel.TextXAlignment = Enum.TextXAlignment.Right
-    currentLabel.ZIndex = 9
+    currentLabel.ZIndex = 10
+    currentLabel.Parent = btn
 
-    local arrow = Instance.new("TextLabel", btn)
+    local arrow = Instance.new("TextLabel")
     arrow.Size = UDim2.new(0, 14, 0, 14)
     arrow.Position = UDim2.new(1, -20, 0.5, -7)
     arrow.BackgroundTransparency = 1
@@ -1408,34 +1417,45 @@ function UI.Dropdown(parent, opts)
     arrow.TextColor3 = COR_TEXTO_CINZA
     arrow.TextSize = 8
     arrow.Font = Enum.Font.GothamBold
-    arrow.ZIndex = 9
+    arrow.ZIndex = 10
+    arrow.Parent = btn
 
-    local listFrame = Instance.new("ScrollingFrame", container)
+    -- LISTA
+    local listFrame = Instance.new("ScrollingFrame")
+    listFrame.Name = "DropdownOptions"
     listFrame.Size = UDim2.new(1, 0, 0, 100)
     listFrame.Position = UDim2.new(0, 0, 1, 4)
     listFrame.BackgroundColor3 = COR_SECUNDARIA
     listFrame.BackgroundTransparency = 0
     listFrame.BorderSizePixel = 0
     listFrame.Visible = false
-    listFrame.ZIndex = 80
-    listFrame.ScrollBarThickness = 2
+    listFrame.ZIndex = 60
+    listFrame.ScrollBarThickness = 3
     listFrame.ScrollBarImageColor3 = COR_BORDA
     listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
     listFrame.ScrollingDirection = Enum.ScrollingDirection.Y
     listFrame.ClipsDescendants = true
+    listFrame.Active = true
+    listFrame.Parent = container
 
     Instance.new("UICorner", listFrame).CornerRadius = UDim.new(0, 6)
-    local sl = Instance.new("UIStroke", listFrame)
-    sl.Color = COR_BORDA
-    sl.Thickness = 1
 
-    local listLayout = Instance.new("UIListLayout", listFrame)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = COR_BORDA
+    stroke.Thickness = 1
+    stroke.Parent = listFrame
+
+    local listLayout = Instance.new("UIListLayout")
     listLayout.Padding = UDim.new(0, 2)
-    local listPad = Instance.new("UIPadding", listFrame)
+    listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    listLayout.Parent = listFrame
+
+    local listPad = Instance.new("UIPadding")
     listPad.PaddingTop = UDim.new(0, 4)
     listPad.PaddingBottom = UDim.new(0, 4)
     listPad.PaddingLeft = UDim.new(0, 4)
     listPad.PaddingRight = UDim.new(0, 4)
+    listPad.Parent = listFrame
 
     local isOpen = false
     local options = opts.Options or {}
@@ -1443,108 +1463,157 @@ function UI.Dropdown(parent, opts)
 
     local api = {}
 
-    local function setOpen(abrir)
-        isOpen = abrir
-        listFrame.Visible = isOpen
-        arrow.Text = isOpen and "▲" or "▼"
+    -- CONTROLE DE CAMADAS
+    local function atualizarZIndex()
+        local base = isOpen and 90000 or 15
 
-        if isOpen then
-            -- 🔑 CORREÇÃO: usa ScreenGui como pai (não é cortado por ClipsDescendants)
-            local absPos = container.AbsolutePosition
-            local absSize = container.AbsoluteSize
+        listFrame.ZIndex = isOpen and 90000 or 60
 
-            local alturaLista = listFrame.Size.Y.Offset
-            local viewport = Workspace.CurrentCamera.ViewportSize
-            local espacoAbaixo = viewport.Y - (absPos.Y + absSize.Y)
-            local espacoAcima = absPos.Y
+        for _, ch in ipairs(listFrame:GetChildren()) do
+            if ch:IsA("TextButton") then
+                ch.ZIndex = base + 1
 
-            local novaY
-            if espacoAbaixo >= alturaLista + 8 then
-                novaY = absPos.Y + absSize.Y + 4
-            elseif espacoAcima >= alturaLista + 8 then
-                novaY = absPos.Y - alturaLista - 4
-            else
-                novaY = absPos.Y + absSize.Y + 4
-                alturaLista = math.min(alturaLista, math.max(espacoAbaixo - 8, 40))
-            end
-
-        -- Considera o inset da GUI (barra superior do Roblox)
-local GuiService = game:GetService("GuiService")
-local insetY = GuiService:GetGuiInset().Y
-
-listFrame.Parent = ScreenGui
-listFrame.Position = UDim2.fromOffset(absPos.X, novaY - insetY)
-listFrame.Size = UDim2.fromOffset(absSize.X, alturaLista)
-            listFrame.ZIndex = 90000
-
-            container.ZIndex = 30
-            btn.ZIndex = 31
-            label.ZIndex = 31
-            currentLabel.ZIndex = 31
-            arrow.ZIndex = 31
-            for _, ch in ipairs(listFrame:GetChildren()) do
-                if ch:IsA("TextButton") then
-                    ch.ZIndex = 90001
-                    for _, sub in ipairs(ch:GetChildren()) do
-                        sub.ZIndex = 90002
-                    end
-                end
-            end
-        else
-            listFrame.Parent = container
-            listFrame.Position = UDim2.new(0, 0, 1, 4)
-            listFrame.Size = UDim2.new(1, 0, 0, listFrame.Size.Y.Offset)
-            listFrame.ZIndex = 60
-            container.ZIndex = 8
-            btn.ZIndex = 9
-            label.ZIndex = 9
-            currentLabel.ZIndex = 9
-            arrow.ZIndex = 9
-            for _, ch in ipairs(listFrame:GetChildren()) do
-                if ch:IsA("TextButton") then
-                    ch.ZIndex = 16
-                    for _, sub in ipairs(ch:GetChildren()) do
-                        sub.ZIndex = 17
+                for _, sub in ipairs(ch:GetChildren()) do
+                    if sub:IsA("GuiObject") then
+                        sub.ZIndex = base + 2
                     end
                 end
             end
         end
     end
 
-    api.Close = function() setOpen(false) end
+    -- ABRIR / FECHAR
+    local function setOpen(abrir)
+        isOpen = abrir
+        listFrame.Visible = abrir
 
+        arrow.Text = abrir and "▲" or "▼"
+
+        if abrir then
+            local absPos = container.AbsolutePosition
+            local absSize = container.AbsoluteSize
+
+            local camera = Workspace.CurrentCamera
+
+            if not camera then
+                camera = Camera
+            end
+
+            if not camera then
+                return
+            end
+
+            local viewport = camera.ViewportSize
+
+            local alturaLista = math.min(
+                math.max(#options * 28 + 8, 30),
+                140
+            )
+
+            local espacoAbaixo = viewport.Y - (absPos.Y + absSize.Y + 4)
+            local espacoAcima = absPos.Y - 4
+
+            local novaY
+
+            if espacoAbaixo >= alturaLista then
+                novaY = absPos.Y + absSize.Y + 4
+
+            elseif espacoAcima >= alturaLista then
+                novaY = absPos.Y - alturaLista - 4
+
+            else
+                if espacoAbaixo >= espacoAcima then
+                    alturaLista = math.max(30, espacoAbaixo)
+                    novaY = absPos.Y + absSize.Y + 4
+                else
+                    alturaLista = math.max(30, espacoAcima)
+                    novaY = absPos.Y - alturaLista - 4
+                end
+            end
+
+            -- IMPORTANTE:
+            -- ScreenGui.IgnoreGuiInset = true
+            -- Portanto não descontamos GuiInset.
+
+            listFrame.Parent = ScreenGui
+            listFrame.Position = UDim2.fromOffset(
+                absPos.X,
+                novaY
+            )
+
+            listFrame.Size = UDim2.fromOffset(
+                absSize.X,
+                alturaLista
+            )
+
+            atualizarZIndex()
+
+        else
+            listFrame.Parent = container
+
+            listFrame.Position = UDim2.new(0, 0, 1, 4)
+
+            listFrame.Size = UDim2.new(
+                1, 0, 0, math.clamp(#options * 28 + 8, 30, 140)
+            )
+
+            atualizarZIndex()
+        end
+    end
+
+    api.Close = function()
+        setOpen(false)
+
+        if _G.RD4X_DropdownAberto == api then
+            _G.RD4X_DropdownAberto = nil
+        end
+    end
+
+    -- ATUALIZAR OPÇÕES
     local function refreshOptions(newOptions)
         options = newOptions or {}
 
         for _, ch in ipairs(listFrame:GetChildren()) do
-            if ch:IsA("TextButton") then ch:Destroy() end
+            if ch:IsA("TextButton") then
+                ch:Destroy()
+            end
         end
 
-        for _, opt in ipairs(options) do
-            local ob = Instance.new("TextButton", listFrame)
+        for index, opt in ipairs(options) do
+            local ob = Instance.new("TextButton")
+            ob.Name = "Option_" .. tostring(index)
+            ob.LayoutOrder = index
             ob.Size = UDim2.new(1, -4, 0, 26)
-            ob.BackgroundColor3 = COR_FUNDO  -- 👈 CORREÇÃO: fundo escuro contrasta com listFrame
+            ob.BackgroundColor3 = COR_FUNDO
             ob.BackgroundTransparency = 0
             ob.BorderSizePixel = 0
             ob.Text = ""
             ob.AutoButtonColor = false
-            ob.ZIndex = 16
+            ob.ZIndex = isOpen and 90001 or 16
+            ob.Parent = listFrame
+
             Instance.new("UICorner", ob).CornerRadius = UDim.new(0, 4)
 
             local p = Players:FindFirstChild(tostring(opt))
+
             local txtPadding = 8
+
             if p then
-                local img = Instance.new("ImageLabel", ob)
+                local img = Instance.new("ImageLabel")
                 img.Size = UDim2.new(0, 18, 0, 18)
                 img.Position = UDim2.new(0, 4, 0.5, -9)
-                img.BackgroundColor3 = COR_FUNDO
-                img.Image = "rbxthumb://type=AvatarHeadShot&id=" .. p.UserId .. "&w=150&h=150"
-                img.ZIndex = 17
+                img.BackgroundTransparency = 1
+                img.Image = "rbxthumb://type=AvatarHeadShot&id="
+                    .. p.UserId .. "&w=150&h=150"
+                img.ZIndex = isOpen and 90002 or 17
+                img.Parent = ob
+
                 Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
+
                 txtPadding = 26
             end
 
-            local txt = Instance.new("TextLabel", ob)
+            local txt = Instance.new("TextLabel")
             txt.Size = UDim2.new(1, -txtPadding, 1, 0)
             txt.Position = UDim2.new(0, txtPadding, 0, 0)
             txt.BackgroundTransparency = 1
@@ -1553,34 +1622,66 @@ listFrame.Size = UDim2.fromOffset(absSize.X, alturaLista)
             txt.TextSize = 10
             txt.Font = Enum.Font.Gotham
             txt.TextXAlignment = Enum.TextXAlignment.Left
-            txt.ZIndex = 17
+            txt.ZIndex = isOpen and 90002 or 17
+            txt.Parent = ob
 
-            ob.MouseEnter:Connect(function() ob.BackgroundColor3 = Color3.fromRGB(50, 50, 60) end)
-            ob.MouseLeave:Connect(function() ob.BackgroundColor3 = COR_FUNDO end)
+            ob.MouseEnter:Connect(function()
+                ob.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+            end)
+
+            ob.MouseLeave:Connect(function()
+                ob.BackgroundColor3 = COR_FUNDO
+            end)
+
             ob.MouseButton1Click:Connect(function()
                 selected = opt
                 currentLabel.Text = tostring(opt)
+
                 setOpen(false)
+
                 if _G.RD4X_DropdownAberto == api then
                     _G.RD4X_DropdownAberto = nil
                 end
-                if opts.Callback then pcall(opts.Callback, {opt}) end
+
+                if opts.Callback then
+                    pcall(opts.Callback, {opt})
+                end
             end)
         end
 
-        local h = math.clamp(#options * 28 + 8, 30, 140)
-        listFrame.Size = UDim2.new(1, 0, 0, h)
-        listFrame.CanvasSize = UDim2.new(0, 0, 0, #options * 28 + 8)
+        local alturaConteudo = #options * 28 + 8
+
+        listFrame.CanvasSize = UDim2.new(
+            0, 0, 0, alturaConteudo
+        )
+
+        if not isOpen then
+            listFrame.Size = UDim2.new(
+                1, 0, 0, math.clamp(alturaConteudo, 30, 140)
+            )
+        end
+
+        atualizarZIndex()
     end
 
     refreshOptions(options)
 
+    -- BOTÃO PRINCIPAL
     btn.MouseButton1Click:Connect(function()
         local proximoEstado = not isOpen
-        if proximoEstado and _G.RD4X_DropdownAberto and _G.RD4X_DropdownAberto ~= api then
-            pcall(function() _G.RD4X_DropdownAberto.Close() end)
+
+        if proximoEstado then
+            if _G.RD4X_DropdownAberto
+                and _G.RD4X_DropdownAberto ~= api then
+
+                pcall(function()
+                    _G.RD4X_DropdownAberto.Close()
+                end)
+            end
         end
+
         setOpen(proximoEstado)
+
         if proximoEstado then
             _G.RD4X_DropdownAberto = api
         elseif _G.RD4X_DropdownAberto == api then
@@ -1588,44 +1689,62 @@ listFrame.Size = UDim2.fromOffset(absSize.X, alturaLista)
         end
     end)
 
-    -- Clique fora (checa botão E lista)
-    UserInputService.InputBegan:Connect(function(input, gameProcessed)
-        if not isOpen then return end
-        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-
-        local mx, my = input.Position.X, input.Position.Y
-
-        local function clicouDentro(frame)
-            if not frame or not frame.Visible then return false end
-            local absPos = frame.AbsolutePosition
-            local absSize = frame.AbsoluteSize
-            return mx >= absPos.X and mx <= absPos.X + absSize.X
-               and my >= absPos.Y and my <= absPos.Y + absSize.Y
+    -- FECHAR AO CLICAR FORA
+    UserInputService.InputBegan:Connect(function(input)
+        if not isOpen then
+            return
         end
 
-        local clicouNoBotao = clicouDentro(container)
-        local clicouNaLista = clicouDentro(listFrame)
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1
+            and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
+        end
 
-        if not clicouNoBotao and not clicouNaLista then
+        local mx = input.Position.X
+        local my = input.Position.Y
+
+        local function clicouDentro(frame)
+            if not frame or not frame.Visible then
+                return false
+            end
+
+            local pos = frame.AbsolutePosition
+            local size = frame.AbsoluteSize
+
+            return mx >= pos.X
+                and mx <= pos.X + size.X
+                and my >= pos.Y
+                and my <= pos.Y + size.Y
+        end
+
+        if not clicouDentro(container)
+            and not clicouDentro(listFrame) then
+
             setOpen(false)
+
             if _G.RD4X_DropdownAberto == api then
                 _G.RD4X_DropdownAberto = nil
             end
         end
     end)
 
+    -- API REFRESH
     api.Refresh = function(a, b)
         local newList = (b ~= nil) and b or a
         refreshOptions(newList)
     end
+
+    -- API SET
     api.Set = function(a, b)
         local v = (b ~= nil) and b or a
+
         selected = v
         currentLabel.Text = tostring(v)
     end
 
     return api
 end
+
 function UI.Slider(parent, opts)
     local minVal = opts.Min or 1
     local maxVal = opts.Max or 100
