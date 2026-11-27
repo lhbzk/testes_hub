@@ -1,0 +1,14 @@
+local function loadPart(url)
+    local success, result = pcall(function()
+        return loadstring(game:HttpGet(url))()
+    end)
+    if not success then
+        warn("Error loading part: " .. tostring(result))
+    end
+end
+
+-- Loading the 4 parts in order
+loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/English/En1.lua")
+loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/English/En2.lua")
+loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/English/En3.lua")
+loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/English/En4.lua")
