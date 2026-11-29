@@ -144,7 +144,7 @@ UI.Toggle(Tabs.Player, {
 })
 
 LocalPlayer.CharacterAdded:Connect(function(char)
-    table.clear(transparenciesOriginais)
+    table.clear(transparenciasOriginais)
     if invisivelAtivo then
         task.wait(0.4)
         pcall(function()
