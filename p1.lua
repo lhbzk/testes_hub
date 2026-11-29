@@ -123,7 +123,7 @@ if not jogoCompativel then
         Position = UDim2.new(0, 20, 0, 135),
         Size = UDim2.new(1, -40, 0, 22),
         BackgroundTransparency = 1,
-        Text = "Unsupported game",
+        Text = "Jogo não suportado",
         TextColor3 = TEXTO,
         TextSize = 14,
         Font = Enum.Font.GothamSemibold,
@@ -134,7 +134,7 @@ if not jogoCompativel then
         Position = UDim2.new(0, 27, 0, 163),
         Size = UDim2.new(1, -54, 0, 39),
         BackgroundTransparency = 1,
-        Text = "Rd4X doesn't support\nthis experience yet ",
+        Text = "O RD4X não suporta\nesta experiência",
         TextColor3 = CINZA,
         TextSize = 11,
         Font = Enum.Font.Gotham,
@@ -248,7 +248,7 @@ local function VerificarWhitelist()
 end
 
 local UsuarioAutorizado = true
--- local UsuarioAutorizado = VerificarWhitelist()
+local UsuarioAutorizado = VerificarWhitelist()
 
 local TabFrames = {}
 local TabButtons = {}
@@ -536,7 +536,7 @@ local status = create("TextLabel", {
     Position = UDim2.new(0, 25, 0, 174),
     Size = UDim2.new(1, -50, 0, 20),
     BackgroundTransparency = 1,
-    Text = "Initializing script...",
+    Text = "Inicializando script...",
     TextColor3 = CINZA,
     TextSize = 11,
     Font = Enum.Font.Gotham,
@@ -575,10 +575,10 @@ create("TextLabel", {
     Position = UDim2.new(0.5, 0, 1, -13),
     Size = UDim2.new(1, -30, 0, 16),
     BackgroundTransparency = 1,
-    Text = "By nxz7",
+    Text = "By nxz7 • RD4X Team",
     TextColor3 = Color3.fromRGB(103, 100, 108),
     TextSize = 9,
-    Font = Enum.Font.GothamMedium,
+    Font = Enum.Font.GothamBold,
     TextXAlignment = Enum.TextXAlignment.Center
 }, content)
 
@@ -597,11 +597,11 @@ local TEMPO_CARREGAMENTO = 8.2
 local inicioCarregamento = os.clock()
 
 local stages = {
-    {0, "Initializing script..."},
-    {2, "Loading functions..."},
-    {4, "Preparing UI..."},
-    {6, "Finishing checks..."},
-    {8.2, "Ready!"}
+    {0, "Inicializando script..."},
+    {2, "Carregando funções..."},
+    {4, "Preparando Interface..."},
+    {6, "Finalizando checagem..."},
+    {8.2, "Pronto!"}
 }
 
 task.spawn(function()
@@ -634,7 +634,7 @@ local enter = create("TextButton", {
     Size = UDim2.fromOffset(132, 31),
     BackgroundColor3 = Color3.fromRGB(37, 35, 41),
     BorderSizePixel = 0,
-    Text = "Open UI",
+    Text = "Abrir script",
     TextColor3 = TEXTO,
     TextSize = 11,
     Font = Enum.Font.GothamSemibold,
@@ -739,7 +739,7 @@ local TitleHeader = Instance.new("TextLabel", Header)
 TitleHeader.Size = UDim2.new(0, 320, 0, 38)
 TitleHeader.Position = UDim2.new(0, 34, 0, 0)
 TitleHeader.BackgroundTransparency = 1
-TitleHeader.Text = "  Rd4X HUB > Brookhaven 🏡 RP < 'EN'"
+TitleHeader.Text = "  Rd4X HUB > Brookhaven 🏡 RP < 'PT'"
 TitleHeader.TextColor3 = COR_TEXTO
 TitleHeader.TextSize = 11
 TitleHeader.Font = Enum.Font.GothamBold
@@ -753,7 +753,7 @@ UserCredit.BackgroundTransparency = 1
 UserCredit.Text = "By nxz7"
 UserCredit.TextColor3 = COR_VERMELHO
 UserCredit.TextSize = 9
-UserCredit.Font = Enum.Font.Gotham
+UserCredit.Font = Enum.Font.GothamBold
 UserCredit.TextXAlignment = Enum.TextXAlignment.Right
 UserCredit.ZIndex = 6
 
@@ -1212,6 +1212,7 @@ end
 function UI.Button(parent, opts)
     local container = Instance.new("TextButton", parent)
     container.Size = UDim2.new(1, -4, 0, 36)
+    container.AutomaticSize = Enum.AutomaticSize.Y
     container.BackgroundColor3 = COR_SECUNDARIA
     container.BackgroundTransparency = TRANSP_CARDS
     container.BorderSizePixel = 0
@@ -1220,26 +1221,34 @@ function UI.Button(parent, opts)
     container.ZIndex = 6
     Instance.new("UICorner", container).CornerRadius = UDim.new(0, 6)
 
+    local pad = Instance.new("UIPadding", container)
+    pad.PaddingTop = UDim.new(0, 4)
+    pad.PaddingBottom = UDim.new(0, 4)
+
     local title = Instance.new("TextLabel", container)
     title.Size = UDim2.new(1, -30, 0, 16)
-    title.Position = UDim2.new(0, 10, 0, 4)
+    title.AutomaticSize = Enum.AutomaticSize.Y
+    title.Position = UDim2.new(0, 10, 0, 0)
     title.BackgroundTransparency = 1
     title.Text = opts.Name or "Botão"
     title.TextColor3 = COR_TEXTO
     title.TextSize = 11
     title.Font = Enum.Font.GothamBold
     title.TextXAlignment = Enum.TextXAlignment.Left
+    title.TextWrapped = true
     title.ZIndex = 7
 
     local desc = Instance.new("TextLabel", container)
     desc.Size = UDim2.new(1, -30, 0, 14)
-    desc.Position = UDim2.new(0, 10, 0, 20)
+    desc.AutomaticSize = Enum.AutomaticSize.Y
+    desc.Position = UDim2.new(0, 10, 0, 18)
     desc.BackgroundTransparency = 1
     desc.Text = opts.Description or ""
     desc.TextColor3 = COR_TEXTO_CINZA
     desc.TextSize = 9
     desc.Font = Enum.Font.Gotham
     desc.TextXAlignment = Enum.TextXAlignment.Left
+    desc.TextWrapped = true
     desc.ZIndex = 7
 
     local arrow = Instance.new("TextLabel", container)
@@ -1252,9 +1261,8 @@ function UI.Button(parent, opts)
     arrow.Font = Enum.Font.GothamBold
     arrow.ZIndex = 7
 
-    -- ✅ DEPOIS
-container.MouseEnter:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
-container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
+    container.MouseEnter:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
+    container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
     container.MouseButton1Click:Connect(function()
         if _G.RD4X_SomAtivo ~= false then
             pcall(function() local s = Instance.new("Sound", SoundService) s.SoundId = "rbxassetid://3665143844" s.Volume = 0.3 s:Play() task.delay(2, function() s:Destroy() end) end)
@@ -1263,6 +1271,7 @@ container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo
     end)
     return container
 end
+
 
 function UI.Input(parent, opts)
     local container = Instance.new("Frame", parent)
@@ -1865,17 +1874,20 @@ _G.RD4X_UI = UI
 
 --Sistemas De Abas
 local function ShowTab(name)
+    local larguraAtual = Sidebar.AbsoluteSize.X
     for n, f in pairs(TabFrames) do
         if n == name then
             f.Visible = true
-            f.Position = UDim2.new(0, 165, 0, 44)
+            f.Size = UDim2.new(1, -(larguraAtual + 12), 1, -50)
+            f.Position = UDim2.new(0, larguraAtual + 15, 0, 44)
             TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                Position = UDim2.new(0, 156, 0, 44)
+                Position = UDim2.new(0, larguraAtual + 6, 0, 44)
             }):Play()
         else
             f.Visible = false
         end
     end
+
 
     for n, b in pairs(TabButtons) do
         local txt = b:FindFirstChildOfClass("TextLabel")
@@ -1919,7 +1931,7 @@ local function CreateTab(name, iconId, displayName)
     txt.Text = displayName or name          -- 👈 único ponto que muda
     txt.TextColor3 = COR_TEXTO_CINZA
     txt.TextSize = 10
-    txt.Font = Enum.Font.GothamMedium
+    txt.Font = Enum.Font.GothamBold
     txt.TextXAlignment = Enum.TextXAlignment.Left
     txt.TextYAlignment = Enum.TextYAlignment.Center
     txt.ZIndex = 7
@@ -1951,18 +1963,18 @@ local Tabs = {
     Principal   = CreateTab("Informações", "10941503192",       "Info"),
     Player      = CreateTab("Jogador",     "7992557371",        "Player"),
     Skins       = CreateTab("Skins",       "11955919656",       "Skins"),
-    Servidor    = CreateTab("Servidor",    "14095421789",       "Server"),
+    Servidor    = CreateTab("Servidor",    "14095421789",       "Servidor"),
     Rgb         = CreateTab("RGB",         "107865760439298",   "RGB"),
     Bio         = CreateTab("Bio",         "128809752302807",   "Bio"),
-    Carros      = CreateTab("Veículo",     "82734412385826",    "Car"),
-    Casas       = CreateTab("Casa",        "18923169586",       "House"),
-    SomAll      = CreateTab("SomAll",      "137483969436938",   "Sound"),
-    Musicas     = CreateTab("Música",      "105472378838470",   "Music"),
+    Carros      = CreateTab("Veículo",     "82734412385826",    "Carro"),
+    Casas       = CreateTab("Casa",        "18923169586",       "Casa"),
+    SomAll      = CreateTab("SomAll",      "137483969436938",   "SomAll"),
+    Musicas     = CreateTab("Música",      "105472378838470",   "Música"),
     Troll       = CreateTab("Troll",       "14436167217",       "Troll"),
-    Outros      = CreateTab("Outros",      "109123578002396",   "Others"),
-    Protecao    = CreateTab("Proteção",    "5197571759",        "Protection"),
+    Outros      = CreateTab("Outros",      "109123578002396",   "Outros"),
+    Protecao    = CreateTab("Proteção",    "5197571759",        "Proteção"),
     Scripts     = CreateTab("Scripts",     "5650870659",        "Scripts"),
-    Teleportes  = CreateTab("Teleportes",  "6723742959",        "Teleports"),
+    Teleportes  = CreateTab("Teleportes",  "6723742959",        "Teleportes"),
     Config      = CreateTab("Config",      "134966548587596",   "Config")
 }
 ShowTab("Informações")
@@ -2390,11 +2402,11 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
 end
 
 UI.Paragraph(Tabs.SomAll, {
-Title = "Aviso do RD4X!", Content = "Coming Soon!",
+Title = "Aviso do RD4X!", Content = "Em Breve!",
 Icon = "137483969436938"
 })
 UI.Paragraph(Tabs.Skins, {
-Title = "Aviso do RD4X!", Content = "Coming Soon!",
+Title = "Aviso do RD4X!", Content = "Em Breve!",
 Icon = "11955919656"
 })
 
@@ -2444,7 +2456,7 @@ local SubComunidade = Instance.new("TextLabel", CardComunidade)
 SubComunidade.Size = UDim2.new(1, -70, 0, 16)
 SubComunidade.Position = UDim2.new(0, 56, 0, 28)
 SubComunidade.BackgroundTransparency = 1
-SubComunidade.Text = "Join Discord"
+SubComunidade.Text = "Entre no Discord"
 SubComunidade.TextColor3 = COR_TEXTO_CINZA
 SubComunidade.TextSize = 10
 SubComunidade.Font = Enum.Font.Gotham
@@ -2506,7 +2518,7 @@ local DescHex = Instance.new("TextLabel", CardHexagon)
 DescHex.Size = UDim2.new(1, -10, 0, 32)
 DescHex.Position = UDim2.new(0, 0, 0, 18)
 DescHex.BackgroundTransparency = 1
-DescHex.Text = "This script is in TESTING. You may encounter bugs"
+DescHex.Text = "O script está na versão de TESTE. Você pode encontrar bugs."
 DescHex.TextColor3 = COR_TEXTO_CINZA
 DescHex.TextSize = 9
 DescHex.Font = Enum.Font.Gotham
@@ -2542,9 +2554,9 @@ local DescRelease = Instance.new("TextLabel", CardRelease)
 DescRelease.Size = UDim2.new(1, -10, 0, 94)
 DescRelease.Position = UDim2.new(0, 0, 0, 20)
 DescRelease.BackgroundTransparency = 1
-DescRelease.Text = "V: BETA.\nGAME: Brookhaven 🏡  Rp\nPlaceId: 4924922222\nEnjoy!"
+DescRelease.Text = "V: BETA.\nJOGO: Brookhaven 🏡  Rp\nPlaceId: 4924922222\nAproveite!"
 DescRelease.TextColor3 = COR_TEXTO_CINZA
-DescRelease.TextSize = 9
+DescRelease.TextSize = 15
 DescRelease.Font = Enum.Font.Gotham
 DescRelease.TextXAlignment = Enum.TextXAlignment.Left
 DescRelease.TextYAlignment = Enum.TextYAlignment.Top
@@ -2601,7 +2613,7 @@ local ReconectarTitle = Instance.new("TextLabel", BotaoReconectar)
 ReconectarTitle.Size = UDim2.new(1, -30, 0, 16)
 ReconectarTitle.Position = UDim2.new(0, 10, 0, 6)
 ReconectarTitle.BackgroundTransparency = 1
-ReconectarTitle.Text = "Reconnect"
+ReconectarTitle.Text = "Reconectar"
 ReconectarTitle.TextColor3 = COR_TEXTO
 ReconectarTitle.TextSize = 11
 ReconectarTitle.Font = Enum.Font.GothamBold
@@ -2612,7 +2624,7 @@ local ReconectarDesc = Instance.new("TextLabel", BotaoReconectar)
 ReconectarDesc.Size = UDim2.new(1, -30, 0, 14)
 ReconectarDesc.Position = UDim2.new(0, 10, 0, 24)
 ReconectarDesc.BackgroundTransparency = 1
-ReconectarDesc.Text = "Reconnects you to the current server."
+ReconectarDesc.Text = "Reconecta você ao servidor atual."
 ReconectarDesc.TextColor3 = COR_TEXTO_CINZA
 ReconectarDesc.TextSize = 9
 ReconectarDesc.Font = Enum.Font.Gotham
