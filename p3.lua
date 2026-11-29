@@ -1237,6 +1237,261 @@ UI.Toggle(Tabs.Troll, {
     end
 })
 
+--------------------------------------------------------------------------------
+-- BOAT TROLL (PIRATEFREE)
+--------------------------------------------------------------------------------
+UI.InfoBlock(Tabs.Troll, {
+    Title = "Boat Troll",
+    Description = "Spawna PirateFree, gira 360° nos lados e passa rápido pelos players",
+    Icon = "14436167217"
+})
+
+local boatTrollModoTodos = "Todos os Players"
+
+local function obterListaAlvosBoatTroll()
+    local lista = { boatTrollModoTodos }
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            table.insert(lista, p.Name)
+        end
+    end
+    return lista
+end
+
+local listaBoatTroll = obterListaAlvosBoatTroll()
+local alvoBoatTrollSelecionado = boatTrollModoTodos
+
+local dropdownBoatTroll = UI.Dropdown(Tabs.Troll, {
+    Name = "Alvo (Boat Troll)",
+    Options = listaBoatTroll,
+    CurrentOption = { alvoBoatTrollSelecionado },
+    Callback = function(opt)
+        if opt and opt[1] then
+            alvoBoatTrollSelecionado = opt[1]
+            Notify("Boat Troll", "Alvo: " .. alvoBoatTrollSelecionado, 2)
+        end
+    end
+})
+
+UI.Button(Tabs.Troll, {
+    Name = "Atualizar Lista (Boat Troll)",
+    Description = "Atualiza os jogadores disponíveis para o Boat Troll",
+    Callback = function()
+        listaBoatTroll = obterListaAlvosBoatTroll()
+        dropdownBoatTroll:Refresh(listaBoatTroll)
+        if not table.find(listaBoatTroll, alvoBoatTrollSelecionado) then
+            alvoBoatTrollSelecionado = boatTrollModoTodos
+            dropdownBoatTroll:Set(boatTrollModoTodos)
+        end
+        Notify("Boat Troll", "Lista atualizada!", 2)
+    end
+})
+
+local boatTrollAtivo = false
+local boatTrollTask = nil
+local VELOCIDADE_GIRO_BOAT = 45 -- Radianos por segundo (giro horizontal rápido em 360°)
+
+local function pararBoatTroll(silencioso)
+    boatTrollAtivo = false
+    if boatTrollTask then
+        pcall(function() task.cancel(boatTrollTask) end)
+        boatTrollTask = nil
+    end
+    if not silencioso then
+        Notify("Boat Troll", "Desativado.", 2)
+    end
+end
+
+local function encontrarMeuBarco()
+    local melhorModelo = nil
+    local melhorDistancia = math.huge
+    local meuHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    local refPos = meuHrp and meuHrp.Position or Vector3.new(-1769, -4, 375)
+
+    local pastas = { Workspace:FindFirstChild("Vehicles"), Workspace:FindFirstChild("WorkspaceCom"), Workspace }
+    for _, pasta in ipairs(pastas) do
+        if pasta then
+            for _, obj in ipairs(pasta:GetDescendants()) do
+                if obj:IsA("Model") then
+                    local nomeUpper = obj.Name:upper()
+                    local temAssento = obj:FindFirstChildWhichIsA("VehicleSeat", true) or obj:FindFirstChildWhichIsA("Seat", true)
+                    if temAssento and (nomeUpper:find("PIRATE") or nomeUpper:find("BOAT") or nomeUpper:find(LocalPlayer.Name:upper())) then
+                        local pivotPos = obj:GetPivot().Position
+                        local dist = (pivotPos - refPos).Magnitude
+                        if dist < melhorDistancia then
+                            melhorDistancia = dist
+                            melhorModelo = obj
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return melhorModelo
+end
+
+local function obterFilaAlvosBoatTroll()
+    local fila = {}
+    if alvoBoatTrollSelecionado == boatTrollModoTodos then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer then
+                table.insert(fila, p)
+            end
+        end
+    else
+        local escolhido = Players:FindFirstChild(alvoBoatTrollSelecionado)
+        if escolhido and escolhido ~= LocalPlayer then
+            table.insert(fila, escolhido)
+        end
+    end
+    return fila
+end
+
+UI.Toggle(Tabs.Troll, {
+    Name = "Boat Troll",
+    Description = "Vai para (-1769, -4, 375), spawna o barco e passa rápido girando 360°",
+    CurrentValue = false,
+    Callback = function(ativo)
+        if not ativo then
+            pararBoatTroll(false)
+            return
+        end
+
+        pararBoatTroll(true)
+        boatTrollAtivo = true
+        Notify("Boat Troll", "Iniciando...", 2)
+
+        boatTrollTask = task.spawn(function()
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if not hrp then
+                Notify("Boat Troll", "Personagem não encontrado.", 3)
+                boatTrollAtivo = false
+                return
+            end
+
+            -- 1. Vai para X: -1769 | Y: -4 | Z: 375
+            hrp.CFrame = CFrame.new(-1769, -4, 375)
+            task.wait(0.25)
+
+            -- 2. Executa os remotes de seleção e spawn do PirateFree
+            pcall(function()
+                ReplicatedStorage.Remotes.TelemetryClientInteraction:FireServer("uiInteraction", {
+                    buttonName = "VehicleHudButton",
+                    inVehicle = false
+                })
+            end)
+            task.wait(0.15)
+
+            pcall(function()
+                ReplicatedStorage.Remotes.TelemetryClientInteraction:FireServer("filterClick", {
+                    name = "PirateFree",
+                    itemType = "Vehicles",
+                    filter = "Boat"
+                })
+            end)
+            task.wait(0.15)
+
+            pcall(function()
+                ReplicatedStorage.RE:FindFirstChild("1Ca1r"):FireServer("PickingBoat", "PirateFree", "Boat")
+            end)
+            task.wait(0.2)
+
+            pcall(function()
+                ReplicatedStorage.Remotes.ClientProfiling.SendData:FireServer({
+                    avgCPURenderTime = 0.017,
+                    identifier = "MainVehicleMenu",
+                    avgGPURenderTime = 0.0155,
+                    avgFrameTime = 0.033,
+                    memoryStability = {
+                        min = 1625.8125,
+                        p1Low = 1625.8125,
+                        mean = 1633.8012,
+                        max = 1643.832,
+                        stdDev = 6.2916,
+                        p01Low = 1625.8125
+                    },
+                    duration = 8.9202,
+                    avgTotalMemory = 1633.8012,
+                    frameTimeStability = {
+                        min = 0.0169,
+                        p1Low = 0.0169,
+                        mean = 0.033,
+                        max = 0.084,
+                        stdDev = 0.02,
+                        p01Low = 0.0169
+                    }
+                })
+            end)
+
+            -- Aguarda o barco spawnar
+            local barco = nil
+            local tSpawn = os.clock()
+            repeat
+                task.wait(0.2)
+                barco = encontrarMeuBarco()
+            until barco or (os.clock() - tSpawn) > 5
+
+            local anguloAtual = 0
+
+            while boatTrollAtivo do
+                local fila = obterFilaAlvosBoatTroll()
+                if #fila == 0 then
+                    task.wait(0.15)
+                    continue
+                end
+
+                for _, alvo in ipairs(fila) do
+                    if not boatTrollAtivo then break end
+                    if alvo and alvo.Parent and alvo ~= LocalPlayer then
+                        local charAlvo = alvo.Character
+                        local hrpAlvo = charAlvo and charAlvo:FindFirstChild("HumanoidRootPart")
+                        local humAlvo = charAlvo and charAlvo:FindFirstChildOfClass("Humanoid")
+
+                        if hrpAlvo and humAlvo and humAlvo.Health > 0 then
+                            local tPasso = os.clock()
+                            -- Passagem rápida por cada alvo com rotação apenas no eixo Y (lados)
+                            while boatTrollAtivo and (os.clock() - tPasso) < 0.14 do
+                                local charAtual = alvo.Character
+                                local hrpAtual = charAtual and charAtual:FindFirstChild("HumanoidRootPart")
+                                if not hrpAtual then break end
+
+                                anguloAtual = (anguloAtual + VELOCIDADE_GIRO_BOAT * 0.03) % (math.pi * 2)
+                                local giroHorizontal = CFrame.Angles(0, anguloAtual, 0)
+                                local posAlvo = hrpAtual.Position
+
+                                if barco and barco.Parent then
+                                    for _, p in ipairs(barco:GetDescendants()) do
+                                        if p:IsA("BasePart") then
+                                            p.AssemblyLinearVelocity = Vector3.zero
+                                            p.AssemblyAngularVelocity = Vector3.zero
+                                        end
+                                    end
+                                    barco:PivotTo(CFrame.new(posAlvo) * giroHorizontal)
+                                end
+
+                                char = LocalPlayer.Character
+                                hrp = char and char:FindFirstChild("HumanoidRootPart")
+                                if hrp then
+                                    hrp.AssemblyLinearVelocity = Vector3.zero
+                                    hrp.AssemblyAngularVelocity = Vector3.zero
+                                    hrp.CFrame = CFrame.new(posAlvo) * giroHorizontal
+                                end
+
+                                task.wait(0.03)
+                            end
+                        end
+                    end
+                end
+
+                task.wait(0.02)
+            end
+
+            boatTrollAtivo = false
+        end)
+    end
+})
 
 --------------------------------------------------------------------------------
 -- ABA BIOS
