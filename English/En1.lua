@@ -1212,6 +1212,7 @@ end
 function UI.Button(parent, opts)
     local container = Instance.new("TextButton", parent)
     container.Size = UDim2.new(1, -4, 0, 36)
+    container.AutomaticSize = Enum.AutomaticSize.Y
     container.BackgroundColor3 = COR_SECUNDARIA
     container.BackgroundTransparency = TRANSP_CARDS
     container.BorderSizePixel = 0
@@ -1220,26 +1221,34 @@ function UI.Button(parent, opts)
     container.ZIndex = 6
     Instance.new("UICorner", container).CornerRadius = UDim.new(0, 6)
 
+    local pad = Instance.new("UIPadding", container)
+    pad.PaddingTop = UDim.new(0, 4)
+    pad.PaddingBottom = UDim.new(0, 4)
+
     local title = Instance.new("TextLabel", container)
     title.Size = UDim2.new(1, -30, 0, 16)
-    title.Position = UDim2.new(0, 10, 0, 4)
+    title.AutomaticSize = Enum.AutomaticSize.Y
+    title.Position = UDim2.new(0, 10, 0, 0)
     title.BackgroundTransparency = 1
     title.Text = opts.Name or "Botão"
     title.TextColor3 = COR_TEXTO
     title.TextSize = 11
     title.Font = Enum.Font.GothamBold
     title.TextXAlignment = Enum.TextXAlignment.Left
+    title.TextWrapped = true
     title.ZIndex = 7
 
     local desc = Instance.new("TextLabel", container)
     desc.Size = UDim2.new(1, -30, 0, 14)
-    desc.Position = UDim2.new(0, 10, 0, 20)
+    desc.AutomaticSize = Enum.AutomaticSize.Y
+    desc.Position = UDim2.new(0, 10, 0, 18)
     desc.BackgroundTransparency = 1
     desc.Text = opts.Description or ""
     desc.TextColor3 = COR_TEXTO_CINZA
     desc.TextSize = 9
     desc.Font = Enum.Font.Gotham
     desc.TextXAlignment = Enum.TextXAlignment.Left
+    desc.TextWrapped = true
     desc.ZIndex = 7
 
     local arrow = Instance.new("TextLabel", container)
@@ -1252,9 +1261,8 @@ function UI.Button(parent, opts)
     arrow.Font = Enum.Font.GothamBold
     arrow.ZIndex = 7
 
-    -- ✅ DEPOIS
-container.MouseEnter:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
-container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
+    container.MouseEnter:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
+    container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
     container.MouseButton1Click:Connect(function()
         if _G.RD4X_SomAtivo ~= false then
             pcall(function() local s = Instance.new("Sound", SoundService) s.SoundId = "rbxassetid://3665143844" s.Volume = 0.3 s:Play() task.delay(2, function() s:Destroy() end) end)
@@ -1263,6 +1271,7 @@ container.MouseLeave:Connect(function() TweenService:Create(container, TweenInfo
     end)
     return container
 end
+
 
 function UI.Input(parent, opts)
     local container = Instance.new("Frame", parent)
@@ -1865,17 +1874,20 @@ _G.RD4X_UI = UI
 
 --Sistemas De Abas
 local function ShowTab(name)
+    local larguraAtual = Sidebar.AbsoluteSize.X
     for n, f in pairs(TabFrames) do
         if n == name then
             f.Visible = true
-            f.Position = UDim2.new(0, 165, 0, 44)
+            f.Size = UDim2.new(1, -(larguraAtual + 12), 1, -50)
+            f.Position = UDim2.new(0, larguraAtual + 15, 0, 44)
             TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                Position = UDim2.new(0, 156, 0, 44)
+                Position = UDim2.new(0, larguraAtual + 6, 0, 44)
             }):Play()
         else
             f.Visible = false
         end
     end
+
 
     for n, b in pairs(TabButtons) do
         local txt = b:FindFirstChildOfClass("TextLabel")
