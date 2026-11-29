@@ -965,6 +965,278 @@ UI.Toggle(Tabs.Troll, {
         end
     end
 })
+--------------------------------------------------------------------------------
+-- JAIL PREMIUM (HELICOPTER POLICE)
+--------------------------------------------------------------------------------
+UI.InfoBlock(Tabs.Troll, {
+    Title = "Jail Premium",
+    Description = "Escolha o alvo, spawna HelicopterPolice e prende no alto",
+    Icon = "14436167217"
+})
+
+local function obterListaAlvosJailPremium()
+    local lista = {}
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            table.insert(lista, p.Name)
+        end
+    end
+    if #lista == 0 then
+        table.insert(lista, LocalPlayer.Name)
+    end
+    return lista
+end
+
+local listaJailPremium = obterListaAlvosJailPremium()
+local alvoJailPremiumSelecionado = listaJailPremium[1]
+
+local dropdownJailPremium = UI.Dropdown(Tabs.Troll, {
+    Name = "Alvo (Jail Premium)",
+    Options = listaJailPremium,
+    CurrentOption = { alvoJailPremiumSelecionado },
+    Callback = function(opt)
+        if opt and opt[1] then
+            alvoJailPremiumSelecionado = opt[1]
+            Notify("Jail Premium", "Alvo: " .. alvoJailPremiumSelecionado, 2)
+        end
+    end
+})
+
+UI.Button(Tabs.Troll, {
+    Name = "Atualizar Lista (Jail Premium)",
+    Description = "Atualiza os jogadores disponíveis para o Jail Premium",
+    Callback = function()
+        listaJailPremium = obterListaAlvosJailPremium()
+        dropdownJailPremium:Refresh(listaJailPremium)
+        if not table.find(listaJailPremium, alvoJailPremiumSelecionado) then
+            alvoJailPremiumSelecionado = listaJailPremium[1]
+            dropdownJailPremium:Set(alvoJailPremiumSelecionado)
+        end
+        Notify("Jail Premium", "Lista atualizada!", 2)
+    end
+})
+
+local jailPremiumAtivo = false
+local jailPremiumTask = nil
+local ALTURA_JAIL_SEGURA = 145
+
+local function pararJailPremium(silencioso)
+    jailPremiumAtivo = false
+    if jailPremiumTask then
+        pcall(function() task.cancel(jailPremiumTask) end)
+        jailPremiumTask = nil
+    end
+    if not silencioso then
+        Notify("Jail Premium", "Desativado.", 2)
+    end
+end
+
+local function encontrarMeuHelicoptero()
+    local melhorModelo = nil
+    local melhorDistancia = math.huge
+    local meuHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    local refPos = meuHrp and meuHrp.Position or Vector3.new(-210, 48, -117)
+
+    local pastas = { Workspace:FindFirstChild("Vehicles"), Workspace:FindFirstChild("WorkspaceCom"), Workspace }
+    for _, pasta in ipairs(pastas) do
+        if pasta then
+            for _, obj in ipairs(pasta:GetDescendants()) do
+                if obj:IsA("Model") then
+                    local nomeUpper = obj.Name:upper()
+                    local temAssento = obj:FindFirstChildWhichIsA("VehicleSeat", true) or obj:FindFirstChildWhichIsA("Seat", true)
+                    if temAssento and (nomeUpper:find("HELI") or nomeUpper:find("POLICE") or nomeUpper:find("AIR") or nomeUpper:find(LocalPlayer.Name:upper())) then
+                        local pivotPos = obj:GetPivot().Position
+                        local dist = (pivotPos - refPos).Magnitude
+                        if dist < melhorDistancia then
+                            melhorDistancia = dist
+                            melhorModelo = obj
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return melhorModelo
+end
+
+local function obterAssentosHeli(heli)
+    local piloto = nil
+    local passageiros = {}
+
+    for _, d in ipairs(heli:GetDescendants()) do
+        if d:IsA("VehicleSeat") and not piloto then
+            piloto = d
+        elseif d:IsA("Seat") and not d:IsA("VehicleSeat") then
+            table.insert(passageiros, d)
+        end
+    end
+
+    if not piloto and #passageiros > 0 then
+        piloto = table.remove(passageiros, 1)
+    end
+
+    return piloto, passageiros
+end
+
+local function alvoEstaNoHeli(humAlvo, heli, passageiros)
+    if not humAlvo or not heli or not heli.Parent then return false end
+    local seatPart = humAlvo.SeatPart
+    if seatPart and seatPart:IsDescendantOf(heli) then
+        return true
+    end
+    for _, seat in ipairs(passageiros) do
+        if seat.Occupant == humAlvo then
+            return true
+        end
+    end
+    return false
+end
+
+local function zerarVelocidadeHeli(heli)
+    for _, part in ipairs(heli:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.AssemblyLinearVelocity = Vector3.zero
+            part.AssemblyAngularVelocity = Vector3.zero
+        end
+    end
+end
+
+UI.Toggle(Tabs.Troll, {
+    Name = "Jail Premium",
+    Description = "Prende o alvo selecionado na lista usando HelicopterPolice",
+    CurrentValue = false,
+    Callback = function(ativo)
+        if not ativo then
+            pararJailPremium(false)
+            return
+        end
+
+        pararJailPremium(true)
+
+        local alvo = Players:FindFirstChild(alvoJailPremiumSelecionado)
+        if not alvo or alvo == LocalPlayer then
+            Notify("Jail Premium", "Selecione um alvo válido na lista!", 3)
+            return
+        end
+
+        jailPremiumAtivo = true
+        Notify("Jail Premium", "Iniciando em " .. alvo.Name .. "...", 2)
+
+        jailPremiumTask = task.spawn(function()
+            local meuChar = LocalPlayer.Character
+            local meuHrp = meuChar and meuChar:FindFirstChild("HumanoidRootPart")
+            local meuHum = meuChar and meuChar:FindFirstChildOfClass("Humanoid")
+
+            if not meuHrp or not meuHum then
+                Notify("Jail Premium", "Seu personagem não foi encontrado.", 3)
+                jailPremiumAtivo = false
+                return
+            end
+
+            -- 1. Teleporta para X: -210 | Y: 48 | Z: -117
+            meuHrp.CFrame = CFrame.new(-210, 48, -117)
+            task.wait(0.25)
+
+            -- 2. Abre a lista de helicópteros
+            pcall(function()
+                ReplicatedStorage.Remotes.TelemetryClientInteraction:FireServer("uiInteraction", {
+                    buttonName = "Popout",
+                    inVehicle = false
+                })
+            end)
+            task.wait(0.35)
+
+            -- 3. Spawna o HelicopterPolice
+            local spawnedOk = pcall(function()
+                Workspace.AirVehicleSpawner.SpawnVehicle:InvokeServer("HelicopterPolice")
+            end)
+
+            if not spawnedOk then
+                Notify("Jail Premium", "Falha ao invocar HelicopterPolice.", 3)
+                jailPremiumAtivo = false
+                return
+            end
+
+            local heli = nil
+            local tSpawn = os.clock()
+            repeat
+                task.wait(0.2)
+                heli = encontrarMeuHelicoptero()
+            until heli or (os.clock() - tSpawn) > 5
+
+            if not heli then
+                Notify("Jail Premium", "Helicóptero não encontrado após spawnar.", 3)
+                jailPremiumAtivo = false
+                return
+            end
+
+            local assentoPiloto, assentosPassageiros = obterAssentosHeli(heli)
+            meuChar = LocalPlayer.Character
+            meuHum = meuChar and meuChar:FindFirstChildOfClass("Humanoid")
+            if assentoPiloto and meuHum then
+                pcall(function() assentoPiloto:Sit(meuHum) end)
+                task.wait(0.25)
+            end
+
+            local baseJailCF = nil
+            local ultimoPuloDetectado = 0
+
+            while jailPremiumAtivo and heli and heli.Parent and alvo and alvo.Parent do
+                local charAlvo = alvo.Character
+                local hrpAlvo = charAlvo and charAlvo:FindFirstChild("HumanoidRootPart")
+                local humAlvo = charAlvo and charAlvo:FindFirstChildOfClass("Humanoid")
+
+                if not hrpAlvo or not humAlvo or humAlvo.Health <= 0 then
+                    baseJailCF = nil
+                    task.wait(0.25)
+                    continue
+                end
+
+                zerarVelocidadeHeli(heli)
+
+                local sentadoNoHeli = alvoEstaNoHeli(humAlvo, heli, assentosPassageiros)
+                local estadoHum = humAlvo:GetState()
+                local pulouOuCaiu = (estadoHum == Enum.HumanoidStateType.Jumping) or (not sentadoNoHeli and humAlvo.Sit == false and hrpAlvo.AssemblyLinearVelocity.Y > 8)
+
+                if sentadoNoHeli then
+                    if not baseJailCF then
+                        local posAlta = Vector3.new(hrpAlvo.Position.X, hrpAlvo.Position.Y + ALTURA_JAIL_SEGURA, hrpAlvo.Position.Z)
+                        baseJailCF = CFrame.new(posAlta)
+                    end
+                    heli:PivotTo(baseJailCF)
+                else
+                    if pulouOuCaiu and (os.clock() - ultimoPuloDetectado) > 0.25 then
+                        ultimoPuloDetectado = os.clock()
+                        baseJailCF = nil
+                    end
+
+                    local assentoAlvo = nil
+                    for _, seat in ipairs(assentosPassageiros) do
+                        if seat.Occupant == nil then
+                            assentoAlvo = seat
+                            break
+                        end
+                    end
+                    assentoAlvo = assentoAlvo or assentoPiloto
+
+                    if assentoAlvo then
+                        local offsetSeat = heli:GetPivot():ToObjectSpace(assentoAlvo.CFrame)
+                        local destinoHeli = hrpAlvo.CFrame * offsetSeat:Inverse()
+                        heli:PivotTo(destinoHeli)
+                    else
+                        heli:PivotTo(CFrame.new(hrpAlvo.Position + Vector3.new(0, 2, 0)))
+                    end
+                end
+
+                task.wait(0.05)
+            end
+
+            jailPremiumAtivo = false
+        end)
+    end
+})
+
 
 --------------------------------------------------------------------------------
 -- ABA BIOS
