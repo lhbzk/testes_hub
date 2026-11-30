@@ -1494,6 +1494,149 @@ UI.Toggle(Tabs.Troll, {
 })
 
 --------------------------------------------------------------------------------
+-- BOMB LAG (TOGGLE + SLIDER ATE 3500 BOMBAS/SEGUNDO)
+--------------------------------------------------------------------------------
+UI.InfoBlock(Tabs.Troll, {
+    Title = "Bomb Lag",
+    Description = "TP (-139, -28, 242) e dispara os remotes conforme o slider",
+    Icon = "14436167217"
+})
+
+local POSICAO_BOMB_LAG = Vector3.new(-139, -28, 242)
+local ALVO_BOMB_LAG = "NeymarJr_1087"
+local MIN_BOMBAS_LAG = 1
+local MAX_BOMBAS_LAG = 3500
+
+local bombasPorSegundoLag = 3
+local bombLagAtivo = false
+local bombLagLoopTask = nil
+
+local function teleportarBombLag(pos)
+    local char = LocalPlayer.Character
+    local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+    if not root then return end
+
+    pcall(function()
+        if char and char:IsA("Model") and char.PrimaryPart then
+            char:PivotTo(CFrame.new(pos))
+        else
+            root.CFrame = CFrame.new(pos)
+        end
+    end)
+end
+
+local function acharRemoteBcc7BombLag(nomeAlvo)
+    local pastaAlvo = Workspace:FindFirstChild(nomeAlvo)
+    if pastaAlvo then
+        local bomb = pastaAlvo:FindFirstChild("Bomb", true)
+        if bomb then
+            local bcc7 = bomb:FindFirstChild("BCC7", true)
+            if bcc7 then
+                return bcc7
+            end
+        end
+    end
+
+    for _, desc in ipairs(Workspace:GetDescendants()) do
+        if desc.Name == "BCC7" and desc.Parent and desc.Parent.Name == "Bomb" then
+            return desc
+        end
+    end
+
+    return nil
+end
+
+local function dispararUmaVezBombLag(reFolder, bcc7Cached)
+    local clearTool = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+    if clearTool and clearTool:IsA("RemoteEvent") then
+        pcall(function()
+            clearTool:FireServer("TurnOnGreenCheckMark", "Bomb")
+        end)
+    end
+
+    local bcc7 = bcc7Cached
+    if not bcc7 or not bcc7.Parent then
+        bcc7 = acharRemoteBcc7BombLag(ALVO_BOMB_LAG)
+    end
+    if bcc7 and bcc7:IsA("RemoteEvent") then
+        pcall(function()
+            bcc7:FireServer("BombOnGround")
+        end)
+    end
+
+    local blowServer = reFolder and reFolder:FindFirstChild("1Blo1wBomb1sServe1r")
+    if blowServer and blowServer:IsA("RemoteEvent") then
+        pcall(function()
+            blowServer:FireServer("Bomb" .. ALVO_BOMB_LAG)
+        end)
+    end
+end
+
+local function executarCicloBombLag(quantidade)
+    local reFolder = ReplicatedStorage:FindFirstChild("RE")
+    if not reFolder then return end
+
+    teleportarBombLag(POSICAO_BOMB_LAG)
+    local bcc7 = acharRemoteBcc7BombLag(ALVO_BOMB_LAG)
+
+    local total = math.clamp(math.floor(tonumber(quantidade) or MIN_BOMBAS_LAG), MIN_BOMBAS_LAG, MAX_BOMBAS_LAG)
+    local lote = 50
+
+    for i = 1, total do
+        if not bombLagAtivo then break end
+        dispararUmaVezBombLag(reFolder, bcc7)
+        if i % lote == 0 then
+            task.wait()
+        end
+    end
+end
+
+UI.Slider(Tabs.Troll, {
+    Name = "Bomb Lag (Bombas/seg)",
+    Min = MIN_BOMBAS_LAG,
+    Max = MAX_BOMBAS_LAG,
+    CurrentValue = bombasPorSegundoLag,
+    Suffix = "/s",
+    Callback = function(v)
+        bombasPorSegundoLag = math.clamp(math.floor(tonumber(v) or MIN_BOMBAS_LAG), MIN_BOMBAS_LAG, MAX_BOMBAS_LAG)
+    end
+})
+
+UI.Toggle(Tabs.Troll, {
+    Name = "Bomb Lag",
+    CurrentValue = false,
+    Callback = function(ativo)
+        bombLagAtivo = ativo == true
+
+        if not bombLagAtivo then
+            if bombLagLoopTask then
+                pcall(function() task.cancel(bombLagLoopTask) end)
+                bombLagLoopTask = nil
+            end
+            Notify("Bomb Lag", "Desativado.", 2)
+            return
+        end
+
+        Notify("Bomb Lag", "Ativado (" .. tostring(bombasPorSegundoLag) .. "/s).", 2)
+
+        bombLagLoopTask = task.spawn(function()
+            while bombLagAtivo do
+                local inicio = os.clock()
+                executarCicloBombLag(bombasPorSegundoLag)
+                local decorrido = os.clock() - inicio
+                local restante = 1 - decorrido
+                if restante > 0 and bombLagAtivo then
+                    task.wait(restante)
+                else
+                    task.wait()
+                end
+            end
+            bombLagLoopTask = nil
+        end)
+    end
+})
+
+--------------------------------------------------------------------------------
 -- ABA BIOS
 --------------------------------------------------------------------------------
 local bioTab = Tabs.Bio or Tabs.Player
