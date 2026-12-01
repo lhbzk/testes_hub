@@ -120,10 +120,12 @@ UI.InfoBlock(Tabs.Player, {
     Icon = "7992557371"
 })
 
+
 local freeCamAtivo = false
 local freeCamConexao = nil
 local freeCamInputChangedConn = nil
 local freeCamInputEndedConn = nil
+local freeCamInputBeganConn = nil
 local dronePosicao = nil
 local droneVelocidade = 45
 local droneYaw = 0
@@ -148,6 +150,10 @@ local function sairFreeCam()
     if freeCamInputEndedConn then
         freeCamInputEndedConn:Disconnect()
         freeCamInputEndedConn = nil
+    end
+    if freeCamInputBeganConn then
+        freeCamInputBeganConn:Disconnect()
+        freeCamInputBeganConn = nil
     end
 
     local antigoGui = ScreenGui and ScreenGui:FindFirstChild("RD4X_DroneFreeCamGui")
@@ -230,28 +236,59 @@ local function entrarFreeCam()
         camInicial.CFrame = CFrame.new(dronePosicao) * rotacaoDroneCFrame()
     end)
 
+    -- NOVO: registra o início do toque
+    freeCamInputBeganConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if not freeCamAtivo then return end
+
+        if input.UserInputType == Enum.UserInputType.Touch then
+            local vp = (Workspace.CurrentCamera or Camera).ViewportSize
+
+            local ehAreaAnalogico =
+                input.Position.X < vp.X * 0.42
+                and input.Position.Y > vp.Y * 0.48
+
+            if not ehAreaAnalogico then
+                ultimoToqueCam = {
+                    input = input,
+                    pos = input.Position
+                }
+            end
+        end
+    end)
+
     freeCamInputChangedConn = UserInputService.InputChanged:Connect(function(input, gameProcessed)
         if not freeCamAtivo then return end
 
         if input.UserInputType == Enum.UserInputType.Touch then
-            -- Ignora o toque no canto inferior esquerdo onde fica o botão/analógico de andar
-            local vp = (Workspace.CurrentCamera or Camera).ViewportSize
-            local ehAreaAnalógico = (input.Position.X < vp.X * 0.42) and (input.Position.Y > vp.Y * 0.48)
-            if ehAreaAnalógico then return end
-
             if ultimoToqueCam and ultimoToqueCam.input == input then
                 local delta = input.Position - ultimoToqueCam.pos
+
                 droneYaw = droneYaw - (delta.X * sensibilidadeX)
-                dronePitch = math.clamp(dronePitch - (delta.Y * sensibilidadeY), -limitePitch, limitePitch)
+                dronePitch = math.clamp(
+                    dronePitch - (delta.Y * sensibilidadeY),
+                    -limitePitch,
+                    limitePitch
+                )
+
+                ultimoToqueCam.pos = input.Position
             end
-            ultimoToqueCam = { input = input, pos = input.Position }
 
         elseif input.UserInputType == Enum.UserInputType.MouseMovement then
-            local direitaSegurado = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-            local esquerdoSegurado = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
-            if direitaSegurado or esquerdoSegurado or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+            local direitaSegurado =
+                UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+
+            local esquerdoSegurado =
+                UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+
+            if direitaSegurado or esquerdoSegurado or
+                UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+
                 droneYaw = droneYaw - (input.Delta.X * sensibilidadeX)
-                dronePitch = math.clamp(dronePitch - (input.Delta.Y * sensibilidadeY), -limitePitch, limitePitch)
+                dronePitch = math.clamp(
+                    dronePitch - (input.Delta.Y * sensibilidadeY),
+                    -limitePitch,
+                    limitePitch
+                )
             end
         end
     end)
@@ -283,6 +320,7 @@ local function entrarFreeCam()
 
         if moveDirMundo.Magnitude > 0.01 then
             local lookFlat = Vector3.new(rotCF.LookVector.X, 0, rotCF.LookVector.Z)
+
             if lookFlat.Magnitude > 0.001 then
                 lookFlat = lookFlat.Unit
             else
@@ -290,6 +328,7 @@ local function entrarFreeCam()
             end
 
             local rightFlat = Vector3.new(rotCF.RightVector.X, 0, rotCF.RightVector.Z)
+
             if rightFlat.Magnitude > 0.001 then
                 rightFlat = rightFlat.Unit
             else
@@ -299,15 +338,20 @@ local function entrarFreeCam()
             local frenteInput = moveDirMundo:Dot(lookFlat)
             local direitaInput = moveDirMundo:Dot(rightFlat)
 
-            -- Usa o LookVector completo (inclusive inclinação cima/baixo) ao empurrar para frente/trás
-            local direcaoFrente3D = (rotCF.LookVector * frenteInput) + (rightFlat * direitaInput)
+            local direcaoFrente3D =
+                (rotCF.LookVector * frenteInput) +
+                (rightFlat * direitaInput)
+
             if direcaoFrente3D.Magnitude > 1 then
                 direcaoFrente3D = direcaoFrente3D.Unit
             end
+
             deslocamento = direcaoFrente3D
         end
 
-        dronePosicao = (dronePosicao or camAtual.CFrame.Position) + (deslocamento * droneVelocidade * dt)
+        dronePosicao = (dronePosicao or camAtual.CFrame.Position)
+            + (deslocamento * droneVelocidade * dt)
+
         camAtual.CameraType = Enum.CameraType.Scriptable
         camAtual.CFrame = CFrame.new(dronePosicao) * rotCF
     end)
@@ -326,6 +370,7 @@ UI.Toggle(Tabs.Player, {
         end
     end
 })
+
 
 
 
