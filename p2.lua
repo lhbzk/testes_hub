@@ -210,9 +210,10 @@ local function entrarFreeCam()
     end
 
     if hum then
-        pcall(function()
-            hum.PlatformStand = true
-        end)
+    pcall(function()
+        hum.PlatformStand = false
+        hum.AutoRotate = false
+    end)
     end
 
     local camInicial = Workspace.CurrentCamera or Camera
