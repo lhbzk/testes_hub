@@ -2627,6 +2627,9 @@ Icon = "11955919656"
 })
 
 -- ABA INFORMAÇÕES
+UI.Separator(Tabs.Principal, {
+    Icon = "10941503192"
+})
 
 local infoContent = Tabs.Principal
 
@@ -2696,13 +2699,14 @@ BotaoCopyLink.MouseLeave:Connect(function() TweenService:Create(BotaoCopyLink, T
 BotaoCopyLink.MouseButton1Click:Connect(function()
     pcall(function() setclipboard("https://discord.gg/kZzuySatK9") end)
 end)
+UI.Separator(Tabs.Principal)
 
 UI.InfoBlock(Tabs.Principal, {
     Title = "Rd4X Info",
     Description = "VERSÃO BETA. Você pode encontrar bugs.",
     Icon = "10941503192"
 })
-
+UI.Separator(Tabs.Principal)
 
 local CardRelease = Instance.new("Frame", infoContent)
 CardRelease.Size = UDim2.new(1, -4, 0, 118)
@@ -2733,7 +2737,7 @@ DescRelease.Position = UDim2.new(0, 0, 0, 20)
 DescRelease.BackgroundTransparency = 1
 DescRelease.Text = "V: BETA.\nJOGO: Brookhaven 🏡  Rp\nPlaceId: 4924922222\nAproveite!"
 DescRelease.TextColor3 = COR_TEXTO_CINZA
-DescRelease.TextSize = 15
+DescRelease.TextSize = 10
 DescRelease.Font = Enum.Font.Gotham
 DescRelease.TextXAlignment = Enum.TextXAlignment.Left
 DescRelease.TextYAlignment = Enum.TextYAlignment.Top
@@ -2752,6 +2756,8 @@ local padCI2 = Instance.new("UIPadding", CardInfo2)
 padCI2.PaddingTop = UDim.new(0, 6)
 padCI2.PaddingLeft = UDim.new(0, 8)
 padCI2.PaddingRight = UDim.new(0, 8)
+
+UI.Separator(Tabs.Principal)
 
 local TitleCI2 = Instance.new("TextLabel", CardInfo2)
 TitleCI2.Size = UDim2.new(1, -10, 0, 16)
@@ -2775,6 +2781,10 @@ DescCI2.TextXAlignment = Enum.TextXAlignment.Left
 DescCI2.TextYAlignment = Enum.TextYAlignment.Top
 DescCI2.TextWrapped = true
 DescCI2.ZIndex = 7
+
+UI.Separator(Tabs.Principal, {
+    Icon = "10941503192"
+})
 
 local BotaoReconectar = Instance.new("TextButton", infoContent)
 BotaoReconectar.Size = UDim2.new(1, -4, 0, 44)
@@ -2823,6 +2833,7 @@ BotaoReconectar.MouseLeave:Connect(function() TweenService:Create(BotaoReconecta
 BotaoReconectar.MouseButton1Click:Connect(function()
     TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
 end)
+UI.Separator(Tabs.Principal)
 
 task.spawn(function()
     local RE, rpText
