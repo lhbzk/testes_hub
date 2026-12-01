@@ -1667,6 +1667,8 @@ function UI.Dropdown(parent, opts)
 
     return api
 end
+_G.RD4X_SliderAtivo = _G.RD4X_SliderAtivo or nil
+
 function UI.Slider(parent, opts)
     local minVal = opts.Min or 1
     local maxVal = opts.Max or 100
@@ -1682,7 +1684,7 @@ function UI.Slider(parent, opts)
     Instance.new("UICorner", container).CornerRadius = UDim.new(0, 6)
 
     local titleLbl = Instance.new("TextLabel", container)
-    titleLbl.Size = UDim2.new(0.65, -10, 0, 16)
+    titleLbl.Size = UDim2.new(0.52, -10, 0, 16)
     titleLbl.Position = UDim2.new(0, 10, 0, 5)
     titleLbl.BackgroundTransparency = 1
     titleLbl.Text = opts.Name or "Velocidade"
@@ -1693,8 +1695,8 @@ function UI.Slider(parent, opts)
     titleLbl.ZIndex = 7
 
     local valueLbl = Instance.new("TextLabel", container)
-    valueLbl.Size = UDim2.new(0.35, -10, 0, 16)
-    valueLbl.Position = UDim2.new(0.65, 0, 0, 5)
+    valueLbl.Size = UDim2.new(0.24, -6, 0, 16)
+    valueLbl.Position = UDim2.new(0.52, 0, 0, 5)
     valueLbl.BackgroundTransparency = 1
     valueLbl.Text = tostring(defaultVal) .. suffix
     valueLbl.TextColor3 = COR_TEXTO_CINZA
@@ -1702,6 +1704,28 @@ function UI.Slider(parent, opts)
     valueLbl.Font = Enum.Font.GothamBold
     valueLbl.TextXAlignment = Enum.TextXAlignment.Right
     valueLbl.ZIndex = 7
+
+    -- Input numérico no final da linha superior (ao lado do valor)
+    local numBox = Instance.new("TextBox", container)
+    numBox.Size = UDim2.new(0.24, -6, 0, 16)
+    numBox.Position = UDim2.new(0.76, 0, 0, 5)
+    numBox.BackgroundColor3 = COR_FUNDO
+    numBox.BackgroundTransparency = TRANSP_INPUT
+    numBox.BorderSizePixel = 0
+    numBox.Text = tostring(defaultVal)
+    numBox.PlaceholderText = tostring(minVal) .. "-" .. tostring(maxVal)
+    numBox.PlaceholderColor3 = COR_TEXTO_CINZA
+    numBox.TextColor3 = COR_TEXTO
+    numBox.TextSize = 9
+    numBox.Font = Enum.Font.GothamBold
+    numBox.ClearTextOnFocus = true
+    numBox.ZIndex = 8
+    Instance.new("UICorner", numBox).CornerRadius = UDim.new(0, 4)
+
+    local numStroke = Instance.new("UIStroke", numBox)
+    numStroke.Color = COR_BORDA
+    numStroke.Thickness = 1
+    numStroke.Transparency = 0.25
 
     local track = Instance.new("TextButton", container)
     track.Size = UDim2.new(1, -20, 0, 6)
@@ -1733,15 +1757,48 @@ function UI.Slider(parent, opts)
 
     local currentVal = defaultVal
     local draggingSlider = false
+    local activeInput = nil
     local ultimoMovimentoId = 0
+    local sincronizandoBox = false
 
-    local inclinacaoBarra = 2.5 -- Inclinação sutil na barra para não sair do card
+    local inclinacaoBarra = 2.5
     local tweenMovimento = TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
     local tweenRotacao = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
     local tweenReset = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
+    local function setScrollParent(ativo)
+        if parent and parent:IsA("ScrollingFrame") then
+            parent.ScrollingEnabled = ativo
+        end
+    end
+
+    local api = {}
+
+    local function soltarSlider()
+        if not draggingSlider then return end
+        draggingSlider = false
+        activeInput = nil
+        if _G.RD4X_SliderAtivo == api then
+            _G.RD4X_SliderAtivo = nil
+        end
+        setScrollParent(true)
+
+        TweenService:Create(track, tweenReset, { Rotation = 0 }):Play()
+        TweenService:Create(knob, tweenReset, { Size = UDim2.new(0, 12, 0, 12) }):Play()
+    end
+
+    api.ForceRelease = soltarSlider
+
+    local function atualizarCaixaTexto()
+        if numBox:IsFocused() then return end
+        sincronizandoBox = true
+        numBox.Text = tostring(currentVal)
+        sincronizandoBox = false
+    end
+
     local function animarVisual(norm, direcao)
         valueLbl.Text = tostring(currentVal) .. suffix
+        atualizarCaixaTexto()
 
         TweenService:Create(fill, tweenMovimento, {
             Size = UDim2.new(norm, 0, 1, 0)
@@ -1769,32 +1826,66 @@ function UI.Slider(parent, opts)
         end
     end
 
+    local function aplicarValor(novoBruto, dispararCallback)
+        local numero = tonumber(novoBruto)
+        if not numero then
+            atualizarCaixaTexto()
+            return
+        end
+
+        local novo = math.clamp(math.floor(numero + 0.5), minVal, maxVal)
+        local direcao = (novo > currentVal and 1) or (novo < currentVal and -1) or 0
+        currentVal = novo
+
+        local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
+        animarVisual(norm, direcao)
+
+        if dispararCallback and opts.Callback then
+            pcall(opts.Callback, currentVal)
+        end
+    end
+
     local function setSliderFromX(posX)
         local absPos = track.AbsolutePosition.X
         local absSize = math.max(track.AbsoluteSize.X, 1)
         local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
         local raw = minVal + (maxVal - minVal) * alpha
-        local stepped = math.floor(raw + 0.5)
-
-        local direcao = 0
-        if stepped > currentVal then
-            direcao = 1
-        elseif stepped < currentVal then
-            direcao = -1
-        end
-
-        currentVal = stepped
-        local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
-        animarVisual(norm, direcao)
-
-        if opts.Callback then
-            pcall(opts.Callback, currentVal)
-        end
+        aplicarValor(raw, true)
     end
+
+    numBox.Focused:Connect(function()
+        TweenService:Create(numStroke, TweenInfo.new(0.15), {
+            Color = _G.RD4X_COR_VERMELHO,
+            Transparency = 0
+        }):Play()
+    end)
+
+    numBox.FocusLost:Connect(function()
+        TweenService:Create(numStroke, TweenInfo.new(0.15), {
+            Color = COR_BORDA,
+            Transparency = 0.25
+        }):Play()
+
+        if sincronizandoBox then return end
+        local limpo = tostring(numBox.Text or ""):gsub("[^%d%-]", "")
+        if limpo == "" or limpo == "-" then
+            atualizarCaixaTexto()
+            return
+        end
+        aplicarValor(limpo, true)
+    end)
 
     track.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if _G.RD4X_SliderAtivo and _G.RD4X_SliderAtivo ~= api then
+                pcall(function() _G.RD4X_SliderAtivo.ForceRelease() end)
+            end
+
             draggingSlider = true
+            activeInput = input
+            _G.RD4X_SliderAtivo = api
+            setScrollParent(false)
+
             TweenService:Create(knob, tweenRotacao, {
                 Size = UDim2.new(0, 15, 0, 15)
             }):Play()
@@ -1803,37 +1894,24 @@ function UI.Slider(parent, opts)
     end)
 
     UserInputService.InputChanged:Connect(function(input)
-        if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            setSliderFromX(input.Position.X)
+        if draggingSlider and _G.RD4X_SliderAtivo == api and input == activeInput then
+            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                setSliderFromX(input.Position.X)
+            end
         end
     end)
 
     UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            if draggingSlider then
-                draggingSlider = false
-                TweenService:Create(track, tweenReset, {
-                    Rotation = 0
-                }):Play()
-                TweenService:Create(knob, tweenReset, {
-                    Size = UDim2.new(0, 12, 0, 12)
-                }):Play()
-            end
+        if draggingSlider and _G.RD4X_SliderAtivo == api and input == activeInput then
+            soltarSlider()
         end
     end)
 
-    return {
-        Set = function(v)
-            local novo = math.clamp(math.floor((tonumber(v) or minVal) + 0.5), minVal, maxVal)
-            local direcao = (novo > currentVal and 1) or (novo < currentVal and -1) or 0
-            currentVal = novo
-            local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
-            animarVisual(norm, direcao)
-            if opts.Callback then
-                pcall(opts.Callback, currentVal)
-            end
-        end
-    }
+    api.Set = function(v)
+        aplicarValor(v, true)
+    end
+
+    return api
 end
 
 _G.RD4X_UI = UI
