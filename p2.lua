@@ -25,6 +25,7 @@ local COR_BORDA        = _G.RD4X_COR_BORDA
 -- ==========================================================
 -- ABA TELEPORTES
 -- ==========================================================
+UI.Separator(Tabs.Teleportes)
 UI.InfoBlock(Tabs.Teleportes, {
     Title = "Teleportes",
     Description = "Teleporta para locais do Servidor",
@@ -55,14 +56,17 @@ UI.Button(Tabs.Teleportes, { Name = "Casa Abandonada", Description = "Teleporta 
 UI.Button(Tabs.Teleportes, { Name = "Iate", Description = "Teleporta para o Iate", Callback = function() teleportar(-128, 32, 850, "Iate") end })
 UI.Button(Tabs.Teleportes, { Name = "Energia", Description = "Teleporta para a Usina de Energia", Callback = function() teleportar(228, 4, 813, "Energia") end })
 
+
 --------------------------------------------------------------------------------
 -- ABA PLAYER
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Player)
 UI.InfoBlock(Tabs.Player, {
     Title = "Speed | Jump",
     Description = "Velocidade e Pulo do seu personagem",
     Icon = "7992557371"
 })
+
 local sliderSpeed = UI.Slider(Tabs.Player, {
     Name = "Speed",
     Min = 16,
@@ -410,6 +414,10 @@ UI.Toggle(Tabs.Player, {
 --------------------------------------------------------------------------------
 -- ABA SERVIDOR
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Servidor, {
+    Icon = "14095421789"
+})
+
 local listaJogadoresServidor = {LocalPlayer.Name}
 for _, p in ipairs(Players:GetPlayers()) do
     if p.Name ~= LocalPlayer.Name then
@@ -440,6 +448,7 @@ UI.Button(Tabs.Servidor, {
         dropdownServidorList:Refresh(listaJogadoresServidor)
     end
 })
+UI.Separator(Tabs.Servidor)
 
 UI.InfoBlock(Tabs.Servidor, {
     Title = "View Cam, TP, HeadSit",
@@ -569,6 +578,7 @@ UI.Button(Tabs.Servidor, {
         pararHeadSit()
     end
 })
+UI.Separator(Tabs.Servidor)
 
 UI.Button(Tabs.Principal, {
     Name = "Disconnect",
@@ -577,6 +587,7 @@ UI.Button(Tabs.Principal, {
         LocalPlayer:Kick("Disconnected by Rd4X.")
     end
 })
+UI.Separator(Tabs.Servidor)
 
 local function abrirMenuTpRapido()
     local antigo = ScreenGui:FindFirstChild("RD4X_MenuTpRapido")
@@ -658,6 +669,7 @@ UI.Button(Tabs.Servidor, {
     Description = "Teleportar para um jogador",
     Callback = abrirMenuTpRapido
 })
+UI.Separator(Tabs.Servidor)
 
 UI.InfoBlock(Tabs.Servidor, {
     Title = "Posição",
@@ -993,6 +1005,7 @@ UI.Button(Tabs.Servidor, {
 --------------------------------------------------------------------------------
 -- ABA CARROS
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Carros)
 UI.InfoBlock(Tabs.Carros, {
     Title = "Velocidade e Arrancada",
     Description = "Controle velocidade do veículo",
@@ -1184,6 +1197,7 @@ UI.Button(Tabs.Carros, {
 --------------------------------------------------------------------------------
 -- ABA CASAS (aviso)
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Casas)
 UI.Paragraph(Tabs.Casas, {
     Title = "Aviso do RD4X!",
     Content = "Em Breve",
@@ -1194,6 +1208,7 @@ UI.Paragraph(Tabs.Casas, {
 --------------------------------------------------------------------------------
 -- CONTROLES DA ABA RGB
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Rgb)
 _G.RD4X_RGB = _G.RD4X_RGB or {
     Ativo = true,
     Alvo = "Nome e Bio",
