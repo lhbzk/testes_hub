@@ -119,32 +119,52 @@ UI.InfoBlock(Tabs.Player, {
     Description = "Camera livre sem colisao",
     Icon = "7992557371"
 })
-
 local freeCamAtivo = false
 local freeCamConexao = nil
-local freeCamGui = nil
-local droneCFrame = nil
+local dronePosicao = nil
 local droneVelocidade = 45
+local hrpTravado = nil
+local hrpAnchoredAnterior = nil
+local platformStandAnterior = nil
 
 local function sairFreeCam()
     freeCamAtivo = false
+
     if freeCamConexao then
         freeCamConexao:Disconnect()
         freeCamConexao = nil
     end
-    if freeCamGui then
-        freeCamGui:Destroy()
-        freeCamGui = nil
+
+    local antigoGui = ScreenGui and ScreenGui:FindFirstChild("RD4X_DroneFreeCamGui")
+    if antigoGui then
+        antigoGui:Destroy()
     end
 
     pcall(function()
-        Camera.CameraType = Enum.CameraType.Custom
         local char = LocalPlayer.Character
         local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local hrp = (hrpTravado and hrpTravado.Parent) and hrpTravado or (char and char:FindFirstChild("HumanoidRootPart"))
+
+        if hrp then
+            hrp.Anchored = (hrpAnchoredAnterior == true)
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+
+        if hum then
+            hum.PlatformStand = (platformStandAnterior == true)
+        end
+
+        Camera.CameraType = Enum.CameraType.Custom
         if hum then
             Camera.CameraSubject = hum
         end
     end)
+
+    hrpTravado = nil
+    hrpAnchoredAnterior = nil
+    platformStandAnterior = nil
+    dronePosicao = nil
 end
 
 local function entrarFreeCam()
@@ -152,102 +172,78 @@ local function entrarFreeCam()
     freeCamAtivo = true
 
     local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    droneCFrame = hrp and (hrp.CFrame + Vector3.new(0, 4, 0)) or Camera.CFrame
+
+    hrpTravado = hrp
+    hrpAnchoredAnterior = hrp and hrp.Anchored or false
+    platformStandAnterior = hum and hum.PlatformStand or false
+
+    if hrp then
+        pcall(function()
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+            hrp.Anchored = true
+        end)
+    end
+
+    if hum then
+        pcall(function()
+            hum.PlatformStand = true
+        end)
+    end
+
+    dronePosicao = (hrp and (hrp.Position + Vector3.new(0, 4, 0))) or Camera.CFrame.Position
 
     pcall(function()
         Camera.CameraType = Enum.CameraType.Scriptable
-        Camera.CFrame = droneCFrame
+        Camera.CFrame = CFrame.lookAt(dronePosicao, dronePosicao + Camera.CFrame.LookVector)
     end)
-
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "RD4X_DroneFreeCamGui"
-    gui.ResetOnSpawn = false
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.Parent = ScreenGui
-    freeCamGui = gui
-
-    local moveDir = Vector3.zero
-    local function criarBotao(texto, pos, tamanho, aoSegurar, aoSoltar)
-        local btn = Instance.new("TextButton")
-        btn.Size = tamanho
-        btn.Position = pos
-        btn.BackgroundColor3 = Color3.fromRGB(18, 24, 38)
-        btn.BackgroundTransparency = 0.2
-        btn.Text = texto
-        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-        btn.TextSize = 13
-        btn.Font = Enum.Font.GothamBold
-        btn.ZIndex = 3000
-        btn.Parent = gui
-        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
-
-        btn.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                if aoSegurar then aoSegurar() end
-            end
-        end)
-        btn.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                if aoSoltar then aoSoltar() end
-            end
-        end)
-        return btn
-    end
-
-    criarBotao("^ Frente", UDim2.new(0.06, 0, 0.62, 0), UDim2.new(0, 78, 0, 36),
-        function() moveDir = moveDir + Vector3.new(0, 0, -1) end,
-        function() moveDir = moveDir - Vector3.new(0, 0, -1) end)
-
-    criarBotao("v Tras", UDim2.new(0.06, 0, 0.72, 0), UDim2.new(0, 78, 0, 36),
-        function() moveDir = moveDir + Vector3.new(0, 0, 1) end,
-        function() moveDir = moveDir - Vector3.new(0, 0, 1) end)
-
-    criarBotao("< Esq", UDim2.new(0.02, 0, 0.67, 0), UDim2.new(0, 62, 0, 36),
-        function() moveDir = moveDir + Vector3.new(-1, 0, 0) end,
-        function() moveDir = moveDir - Vector3.new(-1, 0, 0) end)
-
-    criarBotao("Dir >", UDim2.new(0.14, 0, 0.67, 0), UDim2.new(0, 62, 0, 36),
-        function() moveDir = moveDir + Vector3.new(1, 0, 0) end,
-        function() moveDir = moveDir - Vector3.new(1, 0, 0) end)
-
-    criarBotao("Subir +", UDim2.new(0.84, 0, 0.62, 0), UDim2.new(0, 78, 0, 36),
-        function() moveDir = moveDir + Vector3.new(0, 1, 0) end,
-        function() moveDir = moveDir - Vector3.new(0, 1, 0) end)
-
-    criarBotao("Descer -", UDim2.new(0.84, 0, 0.72, 0), UDim2.new(0, 78, 0, 36),
-        function() moveDir = moveDir + Vector3.new(0, -1, 0) end,
-        function() moveDir = moveDir - Vector3.new(0, -1, 0) end)
-
-    criarBotao("X Sair Drone", UDim2.new(0.5, -55, 0.08, 0), UDim2.new(0, 110, 0, 34),
-        function() sairFreeCam() end, nil)
 
     freeCamConexao = RunService.RenderStepped:Connect(function(dt)
         if not freeCamAtivo then return end
-        local lookCFrame = CFrame.lookAt(droneCFrame.Position, droneCFrame.Position + Camera.CFrame.LookVector)
-        local deslocamento = Vector3.zero
 
-        if moveDir.Magnitude > 0 then
-            local unitDir = moveDir.Unit
-            local forwardFlat = Vector3.new(lookCFrame.LookVector.X, 0, lookCFrame.LookVector.Z)
-            if forwardFlat.Magnitude > 0.001 then
-                forwardFlat = forwardFlat.Unit
+        local camAtual = Workspace.CurrentCamera or Camera
+        if not camAtual then return end
+
+        if hrpTravado and hrpTravado.Parent then
+            hrpTravado.Anchored = true
+            hrpTravado.AssemblyLinearVelocity = Vector3.zero
+            hrpTravado.AssemblyAngularVelocity = Vector3.zero
+        end
+
+        local charAtual = LocalPlayer.Character
+        local humAtual = charAtual and charAtual:FindFirstChildOfClass("Humanoid")
+        local moveDirMundo = humAtual and humAtual.MoveDirection or Vector3.zero
+
+        local deslocamento = Vector3.zero
+        if moveDirMundo.Magnitude > 0.01 then
+            local lookFlat = Vector3.new(camAtual.CFrame.LookVector.X, 0, camAtual.CFrame.LookVector.Z)
+            if lookFlat.Magnitude > 0.001 then
+                lookFlat = lookFlat.Unit
             else
-                forwardFlat = lookCFrame.LookVector
+                lookFlat = Vector3.new(0, 0, -1)
             end
-            local rightFlat = Vector3.new(lookCFrame.RightVector.X, 0, lookCFrame.RightVector.Z)
+
+            local rightFlat = Vector3.new(camAtual.CFrame.RightVector.X, 0, camAtual.CFrame.RightVector.Z)
             if rightFlat.Magnitude > 0.001 then
                 rightFlat = rightFlat.Unit
             else
-                rightFlat = lookCFrame.RightVector
+                rightFlat = Vector3.new(1, 0, 0)
             end
 
-            deslocamento = (forwardFlat * (-unitDir.Z)) + (rightFlat * unitDir.X) + (Vector3.new(0, 1, 0) * unitDir.Y)
+            local frenteInput = moveDirMundo:Dot(lookFlat)
+            local direitaInput = moveDirMundo:Dot(rightFlat)
+
+            deslocamento = (lookFlat * frenteInput) + (rightFlat * direitaInput)
+            if deslocamento.Magnitude > 1 then
+                deslocamento = deslocamento.Unit
+            end
         end
 
-        local novaPos = droneCFrame.Position + (deslocamento * droneVelocidade * dt)
-        droneCFrame = CFrame.lookAt(novaPos, novaPos + Camera.CFrame.LookVector)
-        Camera.CFrame = droneCFrame
+        dronePosicao = (dronePosicao or camAtual.CFrame.Position) + (deslocamento * droneVelocidade * dt)
+        camAtual.CameraType = Enum.CameraType.Scriptable
+        camAtual.CFrame = CFrame.lookAt(dronePosicao, dronePosicao + camAtual.CFrame.LookVector)
     end)
 end
 
@@ -257,10 +253,10 @@ UI.Toggle(Tabs.Player, {
     Callback = function(ativo)
         if ativo then
             entrarFreeCam()
-            Notify("Player", "Free Cam ativado (Noclip ativo)", 2)
+            Notify("Player", "Drone ativado (personagem travado)", 2)
         else
             sairFreeCam()
-            Notify("Player", "Free Cam desativado", 2)
+            Notify("Player", "Drone desativado", 2)
         end
     end
 })
