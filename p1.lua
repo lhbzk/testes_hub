@@ -581,8 +581,7 @@ MainFrame.Visible = false
 _G.RD4X_MainFrame = MainFrame
 local cMain = Instance.new("UICorner", MainFrame)
 cMain.CornerRadius = UDim.new(0, 10)
-
--- TELA DE CARREGAMENTO | RD4X minimalista
+-- TELA DE CARREGAMENTO | RD4X (fundo animado + música)
 local player = Players.LocalPlayer
 
 pcall(function()
@@ -608,10 +607,14 @@ local function create(class, props, parentObject)
     return obj
 end
 
-local function tween(obj, tempo, props)
+local function tween(obj, tempo, props, estilo, direcao)
     local t = TweenService:Create(
         obj,
-        TweenInfo.new(tempo, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        TweenInfo.new(
+            tempo,
+            estilo or Enum.EasingStyle.Quad,
+            direcao or Enum.EasingDirection.Out
+        ),
         props
     )
     t:Play()
@@ -625,18 +628,121 @@ local TEXTO = Color3.fromRGB(238, 236, 239)
 local CINZA = Color3.fromRGB(151, 148, 157)
 local VINHO = Color3.fromRGB(126, 42, 61)
 
+-- Música de fundo do loading (troque o ID se quiser outra música)
+local MUSICA_LOADING_ID = "rbxassetid://1843404009"
+local musicaLoading = nil
+
+local function pararMusicaLoading()
+    if musicaLoading and musicaLoading.Parent then
+        local somRef = musicaLoading
+        musicaLoading = nil
+        pcall(function()
+            tween(somRef, 0.35, {Volume = 0}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            task.delay(0.4, function()
+                if somRef and somRef.Parent then
+                    somRef:Stop()
+                    somRef:Destroy()
+                end
+            end)
+        end)
+    end
+end
+
+if _G.RD4X_SomAtivo ~= false then
+    pcall(function()
+        local s = Instance.new("Sound")
+        s.Name = "RD4X_LoadingMusic"
+        s.SoundId = MUSICA_LOADING_ID
+        s.Volume = 0
+        s.Looped = true
+        s.Parent = SoundService
+        musicaLoading = s
+        s:Play()
+        tween(s, 0.8, {Volume = 0.25}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    end)
+end
+
+gui.Destroying:Connect(pararMusicaLoading)
+
 local bg = create("Frame", {
     Size = UDim2.fromScale(1, 1),
     BackgroundColor3 = FUNDO,
-    BorderSizePixel = 0
+    BorderSizePixel = 0,
+    ClipsDescendants = true
 }, gui)
 
+-- Fundo animado: faixas/ondas suaves cruzando a tela + pulso ambiente no centro
+local fundoAnimadoAtivo = true
+
+local glowCentro = create("Frame", {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(360, 360),
+    BackgroundColor3 = VINHO,
+    BackgroundTransparency = 0.92,
+    BorderSizePixel = 0,
+    ZIndex = 1
+}, bg)
+create("UICorner", {CornerRadius = UDim.new(1, 0)}, glowCentro)
+
+task.spawn(function()
+    while fundoAnimadoAtivo and gui.Parent do
+        tween(glowCentro, 1.8, {
+            Size = UDim2.fromOffset(440, 440),
+            BackgroundTransparency = 0.88
+        }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        task.wait(1.8)
+        if not fundoAnimadoAtivo or not gui.Parent then break end
+        tween(glowCentro, 1.8, {
+            Size = UDim2.fromOffset(340, 340),
+            BackgroundTransparency = 0.94
+        }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        task.wait(1.8)
+    end
+end)
+
+-- Linhas horizontais animadas deslizando no fundo
+local linhasConfig = {
+    { y = 0.16, h = 2,  vel = 7.5, transp = 0.78, cor = VINHO },
+    { y = 0.30, h = 1,  vel = 10.0, transp = 0.86, cor = BORDA },
+    { y = 0.52, h = 2,  vel = 6.5, transp = 0.80, cor = VINHO },
+    { y = 0.72, h = 1,  vel = 9.0, transp = 0.86, cor = BORDA },
+    { y = 0.86, h = 2,  vel = 8.0, transp = 0.78, cor = VINHO }
+}
+
+for _, cfg in ipairs(linhasConfig) do
+    task.spawn(function()
+        while fundoAnimadoAtivo and gui.Parent do
+            local faixa = create("Frame", {
+                Size = UDim2.new(0.32, 0, 0, cfg.h),
+                Position = UDim2.new(-0.35, 0, cfg.y, 0),
+                BackgroundColor3 = cfg.cor,
+                BackgroundTransparency = cfg.transp,
+                BorderSizePixel = 0,
+                ZIndex = 1
+            }, bg)
+            create("UICorner", {CornerRadius = UDim.new(1, 0)}, faixa)
+
+            local tw = tween(faixa, cfg.vel, {
+                Position = UDim2.new(1.1, 0, cfg.y, 0)
+            }, Enum.EasingStyle.Linear)
+
+            tw.Completed:Wait()
+            if faixa and faixa.Parent then
+                faixa:Destroy()
+            end
+        end
+    end)
+end
+
+-- Card original intacto
 local content = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.48),
     Size = UDim2.fromOffset(350, 290),
     BackgroundColor3 = CARD,
-    BorderSizePixel = 0
+    BorderSizePixel = 0,
+    ZIndex = 2
 }, bg)
 create("UICorner", {CornerRadius = UDim.new(0, 14)}, content)
 create("UIStroke", {
@@ -651,7 +757,8 @@ local logo = create("ImageLabel", {
     Size = UDim2.fromOffset(58, 58),
     BackgroundTransparency = 1,
     Image = "rbxassetid://109276734890323",
-    ScaleType = Enum.ScaleType.Crop
+    ScaleType = Enum.ScaleType.Crop,
+    ZIndex = 3
 }, content)
 create("UICorner", {CornerRadius = UDim.new(1, 0)}, logo)
 
@@ -663,7 +770,8 @@ create("TextLabel", {
     TextColor3 = TEXTO,
     TextSize = 19,
     Font = Enum.Font.GothamBold,
-    TextXAlignment = Enum.TextXAlignment.Center
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 3
 }, content)
 
 create("TextLabel", {
@@ -674,7 +782,8 @@ create("TextLabel", {
     TextColor3 = CINZA,
     TextSize = 10,
     Font = Enum.Font.GothamMedium,
-    TextXAlignment = Enum.TextXAlignment.Center
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 3
 }, content)
 
 local status = create("TextLabel", {
@@ -685,7 +794,8 @@ local status = create("TextLabel", {
     TextColor3 = CINZA,
     TextSize = 11,
     Font = Enum.Font.Gotham,
-    TextXAlignment = Enum.TextXAlignment.Left
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 3
 }, content)
 
 local percentage = create("TextLabel", {
@@ -697,21 +807,24 @@ local percentage = create("TextLabel", {
     TextColor3 = TEXTO,
     TextSize = 10,
     Font = Enum.Font.GothamSemibold,
-    TextXAlignment = Enum.TextXAlignment.Right
+    TextXAlignment = Enum.TextXAlignment.Right,
+    ZIndex = 3
 }, content)
 
 local barBackground = create("Frame", {
     Position = UDim2.new(0, 25, 0, 203),
     Size = UDim2.new(1, -50, 0, 4),
     BackgroundColor3 = BORDA,
-    BorderSizePixel = 0
+    BorderSizePixel = 0,
+    ZIndex = 3
 }, content)
 create("UICorner", {CornerRadius = UDim.new(1, 0)}, barBackground)
 
 local bar = create("Frame", {
     Size = UDim2.fromScale(0, 1),
     BackgroundColor3 = VINHO,
-    BorderSizePixel = 0
+    BorderSizePixel = 0,
+    ZIndex = 4
 }, barBackground)
 create("UICorner", {CornerRadius = UDim.new(1, 0)}, bar)
 
@@ -724,7 +837,8 @@ create("TextLabel", {
     TextColor3 = Color3.fromRGB(103, 100, 108),
     TextSize = 9,
     Font = Enum.Font.GothamBold,
-    TextXAlignment = Enum.TextXAlignment.Center
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 3
 }, content)
 
 bg.BackgroundTransparency = 1
@@ -781,7 +895,8 @@ local enter = create("TextButton", {
     TextColor3 = TEXTO,
     TextSize = 11,
     Font = Enum.Font.GothamSemibold,
-    AutoButtonColor = false
+    AutoButtonColor = false,
+    ZIndex = 4
 }, content)
 create("UICorner", {CornerRadius = UDim.new(0, 7)}, enter)
 create("UIStroke", {
@@ -801,6 +916,8 @@ local abrindo = false
 enter.MouseButton1Click:Connect(function()
     if abrindo then return end
     abrindo = true
+    fundoAnimadoAtivo = false
+    pararMusicaLoading()
 
     tween(content, 0.22, {
         BackgroundTransparency = 1,
@@ -822,6 +939,7 @@ enter.MouseButton1Click:Connect(function()
         BackgroundTransparency = TRANSP_FUNDO
     })
 end)
+
 
 -- Bolhas
 local BolhasContainer = Instance.new("Frame", MainFrame)
