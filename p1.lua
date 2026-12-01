@@ -2636,9 +2636,9 @@ local infoContent = Tabs.Principal
 local LinkText = Instance.new("TextLabel", infoContent)
 LinkText.Size = UDim2.new(1, -4, 0, 14)
 LinkText.BackgroundTransparency = 1
-LinkText.Text = "Script INFO"
+LinkText.Text = "discord//"
 LinkText.TextColor3 = COR_TEXTO_CINZA
-LinkText.TextSize = 5
+LinkText.TextSize = 10
 LinkText.Font = Enum.Font.Gotham
 LinkText.TextXAlignment = Enum.TextXAlignment.Left
 
@@ -2757,8 +2757,6 @@ padCI2.PaddingTop = UDim.new(0, 6)
 padCI2.PaddingLeft = UDim.new(0, 8)
 padCI2.PaddingRight = UDim.new(0, 8)
 
-UI.Separator(Tabs.Principal)
-
 local TitleCI2 = Instance.new("TextLabel", CardInfo2)
 TitleCI2.Size = UDim2.new(1, -10, 0, 16)
 TitleCI2.BackgroundTransparency = 1
@@ -2833,7 +2831,6 @@ BotaoReconectar.MouseLeave:Connect(function() TweenService:Create(BotaoReconecta
 BotaoReconectar.MouseButton1Click:Connect(function()
     TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
 end)
-UI.Separator(Tabs.Principal)
 
 task.spawn(function()
     local RE, rpText
@@ -2876,3 +2873,4 @@ task.spawn(function()
         end
     end)
 end)
+UI.Separator(Tabs.Principal)
