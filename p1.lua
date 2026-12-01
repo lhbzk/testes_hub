@@ -29,15 +29,13 @@ if not jogoCompativel then
     incompatGui.IgnoreGuiInset = true
     incompatGui.ResetOnSpawn = false
     incompatGui.DisplayOrder = 999999
-    
-    -- Correção: Tenta usar gethui() (bypassa proteção do CoreGui em executores)
-    -- Se falhar, joga no PlayerGui.
+
     local parentGui
     pcall(function()
         parentGui = (gethui and gethui()) or CoreGui
         incompatGui.Parent = parentGui
     end)
-    
+
     if not incompatGui.Parent then
         incompatGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
     end
@@ -194,7 +192,6 @@ if not jogoCompativel then
 
     button.MouseButton1Click:Connect(fechar)
 
-    -- Não permite que o restante do hub seja executado
     return
 end
 
@@ -225,30 +222,107 @@ local function DefinirParentGui(gui)
     error("[RD4X] Não foi possível definir o parent da interface")
 end
 
---Confirmado o placeid:
--- (Daqui pra baixo continua o resto normal do seu código original, MEU_ID_CREATOR, UI, etc...)
-
---Confirmado o placeid:
-
-
 local MEU_ID_CREATOR = 4200878493
 local API_URL = "https://utfmsursyd.apps.bot-hosting.cloud"
+_G.RD4X_API_URL = API_URL
+_G.RD4X_CREATOR_ID = MEU_ID_CREATOR
+
+local function fazerHttpGlobal(opcoes)
+    local reqFn = (syn and syn.request)
+        or (http and http.request)
+        or http_request
+        or request
+
+    if reqFn then
+        local ok, resp = pcall(reqFn, opcoes)
+        if ok and resp then
+            return true, resp.Body, resp.StatusCode
+        end
+        return false, nil, nil
+    end
+
+    if opcoes.Method == "GET" then
+        local ok, body = pcall(function()
+            return game:HttpGet(opcoes.Url)
+        end)
+        if ok and body then
+            return true, body, 200
+        end
+    end
+
+    return false, nil, nil
+end
 
 local function VerificarWhitelist()
-    if LocalPlayer.UserId == MEU_ID_CREATOR then return true end
+    if LocalPlayer.UserId == MEU_ID_CREATOR then
+        return true
+    end
     local sucesso, resposta = pcall(function()
-        local urlReq = API_URL .. "/api/v2/whitelist?nick=" .. tostring(LocalPlayer.Name)
-        local rawData = game:HttpGet(urlReq)
-        return HttpService:JSONDecode(rawData)
+        local urlReq = string.format(
+            "%s/api/v2/whitelist?nick=%s&userid=%s",
+            API_URL,
+            HttpService:UrlEncode(tostring(LocalPlayer.Name)),
+            HttpService:UrlEncode(tostring(LocalPlayer.UserId))
+        )
+        local ok, body = fazerHttpGlobal({
+            Url = urlReq,
+            Method = "GET",
+            Headers = { ["Accept"] = "application/json" }
+        })
+        if not ok or not body or body == "" then
+            return nil
+        end
+        return HttpService:JSONDecode(body)
     end)
-    if sucesso and resposta and (resposta.success == true or resposta.whitelisted == true) then
+    if sucesso and type(resposta) == "table" and (resposta.success == true or resposta.whitelisted == true) then
         return true
     end
     return false
 end
 
-local UsuarioAutorizado = true
 local UsuarioAutorizado = VerificarWhitelist()
+_G.RD4X_Autorizado = UsuarioAutorizado
+
+local function EnviarComandoRemoto(alvoPlayerOrNick, action, params)
+    local targetUserId = nil
+    local targetNick = nil
+
+    if typeof(alvoPlayerOrNick) == "Instance" and alvoPlayerOrNick:IsA("Player") then
+        targetUserId = alvoPlayerOrNick.UserId
+        targetNick = alvoPlayerOrNick.Name
+    elseif type(alvoPlayerOrNick) == "string" and alvoPlayerOrNick ~= "" then
+        targetNick = alvoPlayerOrNick
+        local plr = Players:FindFirstChild(alvoPlayerOrNick)
+        if plr then
+            targetUserId = plr.UserId
+        end
+    end
+
+    if not targetUserId and not targetNick then
+        return false
+    end
+
+    local payload = {
+        senderUserId = LocalPlayer.UserId,
+        senderNick = LocalPlayer.Name,
+        targetUserId = targetUserId,
+        targetNick = targetNick,
+        action = tostring(action or ""),
+        params = params or {}
+    }
+
+    local ok, _, status = fazerHttpGlobal({
+        Url = API_URL .. "/api/v2/commands",
+        Method = "POST",
+        Headers = {
+            ["Content-Type"] = "application/json"
+        },
+        Body = HttpService:JSONEncode(payload)
+    })
+
+    return ok and (not status or (status >= 200 and status < 300))
+end
+_G.RD4X_EnviarComando = EnviarComandoRemoto
 
 local TabFrames = {}
 local TabButtons = {}
@@ -259,15 +333,14 @@ _G.RD4X_Loading_Completo  = false
 _G.RD4X_BolhasAtivas      = true
 _G.RD4X_BordaPulsando     = true
 
--- ✅ DEPOIS (mesma paleta da loading)
-local COR_FUNDO      = Color3.fromRGB(13, 13, 17)     -- #0D0D11  (FUNDO da loading)
-local COR_SIDEBAR    = Color3.fromRGB(18, 18, 22)     -- #121216  (entre fundo e card)
-local COR_SECUNDARIA = Color3.fromRGB(23, 23, 29)     -- #17171D  (CARD da loading)
-local COR_TEXTO      = Color3.fromRGB(238, 236, 239)  -- #EEECEF  (TEXTO da loading)
-local COR_TEXTO_CINZA= Color3.fromRGB(151, 148, 157)  -- #97949D  (CINZA da loading)
+local COR_FUNDO      = Color3.fromRGB(13, 13, 17)
+local COR_SIDEBAR    = Color3.fromRGB(18, 18, 22)
+local COR_SECUNDARIA = Color3.fromRGB(23, 23, 29)
+local COR_TEXTO      = Color3.fromRGB(238, 236, 239)
+local COR_TEXTO_CINZA= Color3.fromRGB(151, 148, 157)
 local COR_VERDE      = Color3.fromRGB(46, 204, 113)
-local COR_BORDA      = Color3.fromRGB(48, 46, 53)     -- #302E35  (BORDA da loading)
-local COR_VERMELHO   = Color3.fromRGB(126, 42, 61)    -- #7E2A3D  (VINHO da loading)
+local COR_BORDA      = Color3.fromRGB(48, 46, 53)
+local COR_VERMELHO   = Color3.fromRGB(126, 42, 61)
 local TRANSP_FUNDO       = 0
 local TRANSP_SIDEBAR     = 0
 local TRANSP_CARDS       = 0
@@ -288,11 +361,9 @@ _G.RD4X_TRANSP_CARDS = TRANSP_CARDS
 _G.RD4X_TRANSP_INPUT = TRANSP_INPUT
 _G.RD4X_TRANSP_BOTAO_VERDE = TRANSP_BOTAO_VERDE
 
--- Gera um ID único para esta execução (ajuda a cancelar loops antigos)
 _G.RD4X_SessionId = (_G.RD4X_SessionId or 0) + 1
 local sessaoAtual = _G.RD4X_SessionId
 
--- cleanUp ANTES de criar a interface nova
 local nomesAntigos = {
     "Rd4XHubOficial",
     "RD4X_Loading",
@@ -325,7 +396,6 @@ for _, localAlvo in ipairs(locaisBusca) do
     end
 end
 
--- CRIAÇÃO DO SCREENGUI PRINCIPAL
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "Rd4XHubOficial"
 ScreenGui.ResetOnSpawn = false
@@ -333,10 +403,6 @@ ScreenGui.DisplayOrder = 999
 ScreenGui.IgnoreGuiInset = true
 
 DefinirParentGui(ScreenGui)
-
-_G.RD4X_ScreenGui = ScreenGui
- 
-
 
 _G.RD4X_ScreenGui = ScreenGui
 
@@ -411,7 +477,6 @@ end)
 BotaoFlutuante.MouseEnter:Connect(function()
     TweenService:Create(BotaoFlutuante, TweenInfo.new(0.15), {BackgroundTransparency = 0, Size = UDim2.new(0, 50, 0, 50), Position = BotaoFlutuante.Position - UDim2.new(0, 2, 0, 2)}):Play()
 end)
--- ✅ DEPOIS
 BotaoFlutuante.MouseLeave:Connect(function()
     TweenService:Create(BotaoFlutuante, TweenInfo.new(0.15), {BackgroundTransparency = 0, Size = UDim2.new(0, 46, 0, 46)}):Play()
 end)
@@ -429,17 +494,11 @@ MainFrame.ZIndex = 1
 MainFrame.Visible = false
 _G.RD4X_MainFrame = MainFrame
 local cMain = Instance.new("UICorner", MainFrame)
-cMain.CornerRadius = UDim.new(0, 10) -- ajuste o 10 pra gosto (8–14 fica bom)
-
+cMain.CornerRadius = UDim.new(0, 10)
 
 -- TELA DE CARREGAMENTO | RD4X minimalista
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local CoreGui = game:GetService("CoreGui")
-
 local player = Players.LocalPlayer
 
--- Remove uma tela anterior
 pcall(function()
     local parentAntigo = gethui and gethui() or CoreGui
     local antiga = parentAntigo:FindFirstChild("RD4X_LoadingPreview")
@@ -582,7 +641,6 @@ create("TextLabel", {
     TextXAlignment = Enum.TextXAlignment.Center
 }, content)
 
--- Entrada discreta
 bg.BackgroundTransparency = 1
 content.BackgroundTransparency = 1
 content.Position = UDim2.fromScale(0.5, 0.51)
@@ -592,7 +650,6 @@ tween(content, 0.3, {
     Position = UDim2.fromScale(0.5, 0.48)
 })
 
--- Mantém a duração e as etapas da tela anterior
 local TEMPO_CARREGAMENTO = 8.2
 local inicioCarregamento = os.clock()
 
@@ -668,7 +725,6 @@ enter.MouseButton1Click:Connect(function()
 
     if gui.Parent then gui:Destroy() end
 
-    -- MOSTRAR O MENU PRINCIPAL (mantido do código original)
     MainFrame.Visible = true
     MainFrame.Size = UDim2.new(0, 0, 0, 0)
     MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -773,7 +829,7 @@ local CloseBtn = Instance.new("ImageButton", Header)
 CloseBtn.Size = UDim2.new(0, 20, 0, 20)
 CloseBtn.Position = UDim2.new(1, -30, 0.5, -10)
 CloseBtn.BackgroundTransparency = 1
-CloseBtn.Image = "rbxthumb://type=Asset&id=96089977023576&w=150&h=150" 
+CloseBtn.Image = "rbxthumb://type=Asset&id=96089977023576&w=150&h=150"
 CloseBtn.ImageColor3 = COR_TEXTO_CINZA
 CloseBtn.ZIndex = 6
 CloseBtn.AutoButtonColor = false
@@ -807,16 +863,16 @@ SidebarHandle.Text = ""
 SidebarHandle.AutoButtonColor = false
 SidebarHandle.ZIndex = 20
 
-SidebarHandle.MouseEnter:Connect(function() TweenService:Create(SidebarHandle, TweenInfo.new(0.15), {BackgroundColor3 = COR_VERMELHO, BackgroundTransparency = 0.2}):Play() end)
-SidebarHandle.MouseLeave:Connect(function()
-    if not sidebarDragging then TweenService:Create(SidebarHandle, TweenInfo.new(0.15), {BackgroundColor3 = COR_BORDA, BackgroundTransparency = 0.5}):Play() end
-end)
-
 local sidebarDragging = false
 local sidebarDragStartX = 0
 local sidebarStartWidth = 150
 local LARGURA_MIN = 100
 local LARGURA_MAX = 320
+
+SidebarHandle.MouseEnter:Connect(function() TweenService:Create(SidebarHandle, TweenInfo.new(0.15), {BackgroundColor3 = COR_VERMELHO, BackgroundTransparency = 0.2}):Play() end)
+SidebarHandle.MouseLeave:Connect(function()
+    if not sidebarDragging then TweenService:Create(SidebarHandle, TweenInfo.new(0.15), {BackgroundColor3 = COR_BORDA, BackgroundTransparency = 0.5}):Play() end
+end)
 
 SidebarHandle.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -855,7 +911,6 @@ sidePadding.PaddingBottom = UDim.new(0, 6)
 sidePadding.PaddingLeft = UDim.new(0, 6)
 sidePadding.PaddingRight = UDim.new(0, 6)
 
-
 -- NOTIFICAÇÕES
 
 local NotifHolder = Instance.new("Frame", ScreenGui)
@@ -873,14 +928,14 @@ local function Notify(title, content, duration)
     duration = duration or 3
     local frame = Instance.new("Frame", NotifHolder)
     frame.Size = UDim2.new(1, 0, 0, 56)
-    frame.Position = UDim2.new(1.5, 0, 0, 0) 
+    frame.Position = UDim2.new(1.5, 0, 0, 0)
     frame.BackgroundColor3 = COR_SECUNDARIA
     frame.BackgroundTransparency = 0.15
     frame.BorderSizePixel = 0
     Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
 
     local s = Instance.new("UIStroke", frame)
-    s.Color = _G.RD4X_COR_VERMELHO -- Usa a cor global atualizada
+    s.Color = _G.RD4X_COR_VERMELHO
     s.Thickness = 1
 
     local titleLbl = Instance.new("TextLabel", frame)
@@ -1016,7 +1071,6 @@ local function NotifyCountdown(title, content, seconds, onFinish)
 end
 _G.RD4X_NotifyCountdown = NotifyCountdown
 
-
 -- MINIMIZAR / FECHAR
 
 local isMinimized = false
@@ -1085,13 +1139,10 @@ function UI.Paragraph(parent, opts)
     container.BackgroundTransparency = TRANSP_CARDS
     container.BorderSizePixel = 0
     container.ZIndex = 6
-    
-    -- MÁGICA AQUI: Faz o botão se ajustar sozinho à altura do texto
     container.Size = UDim2.new(1, -4, 0, 0)
     container.AutomaticSize = Enum.AutomaticSize.Y
-    
     Instance.new("UICorner", container).CornerRadius = UDim.new(0, 6)
-    
+
     local p = Instance.new("UIPadding", container)
     p.PaddingTop = UDim.new(0, 8)
     p.PaddingBottom = UDim.new(0, 8)
@@ -1101,20 +1152,18 @@ function UI.Paragraph(parent, opts)
     local temIcone = (opts.Icon ~= nil)
     local textOffset = temIcone and 28 or 0
 
-    -- Ícone
     if temIcone then
         local numId = tostring(opts.Icon):match("%d+")
         if numId then
             local img = Instance.new("ImageLabel", container)
-            img.Size = UDim2.new(0, 20, 0, 20) -- Ícone levemente maior
-            img.Position = UDim2.new(0, 0, 0, 0) 
+            img.Size = UDim2.new(0, 20, 0, 20)
+            img.Position = UDim2.new(0, 0, 0, 0)
             img.BackgroundTransparency = 1
             img.Image = "rbxthumb://type=Asset&id=" .. numId .. "&w=150&h=150"
             img.ZIndex = 7
         end
     end
 
-    -- Container de texto (para organizar Título e Descrição)
     local textFrame = Instance.new("Frame", container)
     textFrame.BackgroundTransparency = 1
     textFrame.Position = UDim2.new(0, textOffset, 0, 0)
@@ -1126,7 +1175,6 @@ function UI.Paragraph(parent, opts)
     layout.Padding = UDim.new(0, 2)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
 
-    -- Título (Maior e Branco)
     if opts.Title then
         local titleLbl = Instance.new("TextLabel", textFrame)
         titleLbl.Size = UDim2.new(1, 0, 0, 0)
@@ -1134,14 +1182,13 @@ function UI.Paragraph(parent, opts)
         titleLbl.BackgroundTransparency = 1
         titleLbl.Text = opts.Title
         titleLbl.TextColor3 = COR_TEXTO
-        titleLbl.TextSize = 13 
+        titleLbl.TextSize = 13
         titleLbl.Font = Enum.Font.GothamBold
         titleLbl.TextXAlignment = Enum.TextXAlignment.Left
         titleLbl.TextWrapped = true
         titleLbl.ZIndex = 7
     end
 
-    -- Conteúdo (Menor e Cinza)
     if opts.Content then
         local contentLbl = Instance.new("TextLabel", textFrame)
         contentLbl.Size = UDim2.new(1, 0, 0, 0)
@@ -1175,7 +1222,6 @@ function UI.InfoBlock(parent, opts)
             img.Size = UDim2.new(0, 18, 0, 18)
             img.Position = UDim2.new(0, 0, 0.5, -9)
             img.BackgroundTransparency = 1
-             --Correção: Puxa a imagem igual às abas
             img.Image = "rbxthumb://type=Asset&id=" .. numId .. "&w=150&h=150"
             img.ZIndex = 7
         end
@@ -1271,7 +1317,6 @@ function UI.Button(parent, opts)
     end)
     return container
 end
-
 
 function UI.Input(parent, opts)
     local container = Instance.new("Frame", parent)
@@ -1369,7 +1414,6 @@ function UI.Toggle(parent, opts)
     return { Set = function(v) state = v update() if opts.Callback then pcall(opts.Callback, v) end end }
 end
 
-
 _G.RD4X_DropdownAberto = _G.RD4X_DropdownAberto or nil
 
 function UI.Dropdown(parent, opts)
@@ -1429,7 +1473,6 @@ function UI.Dropdown(parent, opts)
     arrow.ZIndex = 10
     arrow.Parent = btn
 
-    -- LISTA
     local listFrame = Instance.new("ScrollingFrame")
     listFrame.Name = "DropdownOptions"
     listFrame.Size = UDim2.new(1, 0, 0, 100)
@@ -1472,16 +1515,12 @@ function UI.Dropdown(parent, opts)
 
     local api = {}
 
-    -- CONTROLE DE CAMADAS
     local function atualizarZIndex()
         local base = isOpen and 90000 or 15
-
         listFrame.ZIndex = isOpen and 90000 or 60
-
         for _, ch in ipairs(listFrame:GetChildren()) do
             if ch:IsA("TextButton") then
                 ch.ZIndex = base + 1
-
                 for _, sub in ipairs(ch:GetChildren()) do
                     if sub:IsA("GuiObject") then
                         sub.ZIndex = base + 2
@@ -1491,45 +1530,27 @@ function UI.Dropdown(parent, opts)
         end
     end
 
-    -- ABRIR / FECHAR
     local function setOpen(abrir)
         isOpen = abrir
         listFrame.Visible = abrir
-
         arrow.Text = abrir and "▲" or "▼"
 
         if abrir then
             local absPos = container.AbsolutePosition
             local absSize = container.AbsoluteSize
-
-            local camera = Workspace.CurrentCamera
-
-            if not camera then
-                camera = Camera
-            end
-
-            if not camera then
-                return
-            end
+            local camera = Workspace.CurrentCamera or Camera
+            if not camera then return end
 
             local viewport = camera.ViewportSize
-
-            local alturaLista = math.min(
-                math.max(#options * 28 + 8, 30),
-                140
-            )
-
+            local alturaLista = math.min(math.max(#options * 28 + 8, 30), 140)
             local espacoAbaixo = viewport.Y - (absPos.Y + absSize.Y + 4)
             local espacoAcima = absPos.Y - 4
-
             local novaY
 
             if espacoAbaixo >= alturaLista then
                 novaY = absPos.Y + absSize.Y + 4
-
             elseif espacoAcima >= alturaLista then
                 novaY = absPos.Y - alturaLista - 4
-
             else
                 if espacoAbaixo >= espacoAcima then
                     alturaLista = math.max(30, espacoAbaixo)
@@ -1540,48 +1561,27 @@ function UI.Dropdown(parent, opts)
                 end
             end
 
-            -- IMPORTANTE:
-            -- ScreenGui.IgnoreGuiInset = true
-            -- Portanto não descontamos GuiInset.
-
             listFrame.Parent = ScreenGui
-            listFrame.Position = UDim2.fromOffset(
-                absPos.X,
-                novaY
-            )
-
-            listFrame.Size = UDim2.fromOffset(
-                absSize.X,
-                alturaLista
-            )
-
+            listFrame.Position = UDim2.fromOffset(absPos.X, novaY)
+            listFrame.Size = UDim2.fromOffset(absSize.X, alturaLista)
             atualizarZIndex()
-
         else
             listFrame.Parent = container
-
             listFrame.Position = UDim2.new(0, 0, 1, 4)
-
-            listFrame.Size = UDim2.new(
-                1, 0, 0, math.clamp(#options * 28 + 8, 30, 140)
-            )
-
+            listFrame.Size = UDim2.new(1, 0, 0, math.clamp(#options * 28 + 8, 30, 140))
             atualizarZIndex()
         end
     end
 
     api.Close = function()
         setOpen(false)
-
         if _G.RD4X_DropdownAberto == api then
             _G.RD4X_DropdownAberto = nil
         end
     end
 
-    -- ATUALIZAR OPÇÕES
     local function refreshOptions(newOptions)
         options = newOptions or {}
-
         for _, ch in ipairs(listFrame:GetChildren()) do
             if ch:IsA("TextButton") then
                 ch:Destroy()
@@ -1604,7 +1604,6 @@ function UI.Dropdown(parent, opts)
             Instance.new("UICorner", ob).CornerRadius = UDim.new(0, 4)
 
             local p = Players:FindFirstChild(tostring(opt))
-
             local txtPadding = 8
 
             if p then
@@ -1612,13 +1611,10 @@ function UI.Dropdown(parent, opts)
                 img.Size = UDim2.new(0, 18, 0, 18)
                 img.Position = UDim2.new(0, 4, 0.5, -9)
                 img.BackgroundTransparency = 1
-                img.Image = "rbxthumb://type=AvatarHeadShot&id="
-                    .. p.UserId .. "&w=150&h=150"
+                img.Image = "rbxthumb://type=AvatarHeadShot&id=" .. p.UserId .. "&w=150&h=150"
                 img.ZIndex = isOpen and 90002 or 17
                 img.Parent = ob
-
                 Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
-
                 txtPadding = 26
             end
 
@@ -1637,21 +1633,16 @@ function UI.Dropdown(parent, opts)
             ob.MouseEnter:Connect(function()
                 ob.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
             end)
-
             ob.MouseLeave:Connect(function()
                 ob.BackgroundColor3 = COR_FUNDO
             end)
-
             ob.MouseButton1Click:Connect(function()
                 selected = opt
                 currentLabel.Text = tostring(opt)
-
                 setOpen(false)
-
                 if _G.RD4X_DropdownAberto == api then
                     _G.RD4X_DropdownAberto = nil
                 end
-
                 if opts.Callback then
                     pcall(opts.Callback, {opt})
                 end
@@ -1659,38 +1650,21 @@ function UI.Dropdown(parent, opts)
         end
 
         local alturaConteudo = #options * 28 + 8
-
-        listFrame.CanvasSize = UDim2.new(
-            0, 0, 0, alturaConteudo
-        )
-
+        listFrame.CanvasSize = UDim2.new(0, 0, 0, alturaConteudo)
         if not isOpen then
-            listFrame.Size = UDim2.new(
-                1, 0, 0, math.clamp(alturaConteudo, 30, 140)
-            )
+            listFrame.Size = UDim2.new(1, 0, 0, math.clamp(alturaConteudo, 30, 140))
         end
-
         atualizarZIndex()
     end
 
     refreshOptions(options)
 
-    -- BOTÃO PRINCIPAL
     btn.MouseButton1Click:Connect(function()
         local proximoEstado = not isOpen
-
-        if proximoEstado then
-            if _G.RD4X_DropdownAberto
-                and _G.RD4X_DropdownAberto ~= api then
-
-                pcall(function()
-                    _G.RD4X_DropdownAberto.Close()
-                end)
-            end
+        if proximoEstado and _G.RD4X_DropdownAberto and _G.RD4X_DropdownAberto ~= api then
+            pcall(function() _G.RD4X_DropdownAberto.Close() end)
         end
-
         setOpen(proximoEstado)
-
         if proximoEstado then
             _G.RD4X_DropdownAberto = api
         elseif _G.RD4X_DropdownAberto == api then
@@ -1698,12 +1672,8 @@ function UI.Dropdown(parent, opts)
         end
     end)
 
-    -- FECHAR AO CLICAR FORA
     UserInputService.InputBegan:Connect(function(input)
-        if not isOpen then
-            return
-        end
-
+        if not isOpen then return end
         if input.UserInputType ~= Enum.UserInputType.MouseButton1
             and input.UserInputType ~= Enum.UserInputType.Touch then
             return
@@ -1713,46 +1683,36 @@ function UI.Dropdown(parent, opts)
         local my = input.Position.Y
 
         local function clicouDentro(frame)
-            if not frame or not frame.Visible then
-                return false
-            end
-
+            if not frame or not frame.Visible then return false end
             local pos = frame.AbsolutePosition
             local size = frame.AbsoluteSize
-
-            return mx >= pos.X
-                and mx <= pos.X + size.X
-                and my >= pos.Y
-                and my <= pos.Y + size.Y
+            return mx >= pos.X and mx <= pos.X + size.X and my >= pos.Y and my <= pos.Y + size.Y
         end
 
-        if not clicouDentro(container)
-            and not clicouDentro(listFrame) then
-
+        if not clicouDentro(container) and not clicouDentro(listFrame) then
             setOpen(false)
-
             if _G.RD4X_DropdownAberto == api then
                 _G.RD4X_DropdownAberto = nil
             end
         end
     end)
 
-    -- API REFRESH
     api.Refresh = function(a, b)
         local newList = (b ~= nil) and b or a
         refreshOptions(newList)
     end
 
-    -- API SET
     api.Set = function(a, b)
         local v = (b ~= nil) and b or a
-
         selected = v
         currentLabel.Text = tostring(v)
     end
 
     return api
 end
+
+_G.RD4X_SliderAtivo = _G.RD4X_SliderAtivo or nil
+
 function UI.Slider(parent, opts)
     local minVal = opts.Min or 1
     local maxVal = opts.Max or 100
@@ -1768,7 +1728,7 @@ function UI.Slider(parent, opts)
     Instance.new("UICorner", container).CornerRadius = UDim.new(0, 6)
 
     local titleLbl = Instance.new("TextLabel", container)
-    titleLbl.Size = UDim2.new(0.65, -10, 0, 16)
+    titleLbl.Size = UDim2.new(0.52, -10, 0, 16)
     titleLbl.Position = UDim2.new(0, 10, 0, 5)
     titleLbl.BackgroundTransparency = 1
     titleLbl.Text = opts.Name or "Velocidade"
@@ -1779,8 +1739,8 @@ function UI.Slider(parent, opts)
     titleLbl.ZIndex = 7
 
     local valueLbl = Instance.new("TextLabel", container)
-    valueLbl.Size = UDim2.new(0.35, -10, 0, 16)
-    valueLbl.Position = UDim2.new(0.65, 0, 0, 5)
+    valueLbl.Size = UDim2.new(0.24, -6, 0, 16)
+    valueLbl.Position = UDim2.new(0.52, 0, 0, 5)
     valueLbl.BackgroundTransparency = 1
     valueLbl.Text = tostring(defaultVal) .. suffix
     valueLbl.TextColor3 = COR_TEXTO_CINZA
@@ -1788,6 +1748,28 @@ function UI.Slider(parent, opts)
     valueLbl.Font = Enum.Font.GothamBold
     valueLbl.TextXAlignment = Enum.TextXAlignment.Right
     valueLbl.ZIndex = 7
+
+    -- Input numérico no final da linha superior (ao lado do valor)
+    local numBox = Instance.new("TextBox", container)
+    numBox.Size = UDim2.new(0.24, -6, 0, 16)
+    numBox.Position = UDim2.new(0.76, 0, 0, 5)
+    numBox.BackgroundColor3 = COR_FUNDO
+    numBox.BackgroundTransparency = TRANSP_INPUT
+    numBox.BorderSizePixel = 0
+    numBox.Text = tostring(defaultVal)
+    numBox.PlaceholderText = tostring(minVal) .. "-" .. tostring(maxVal)
+    numBox.PlaceholderColor3 = COR_TEXTO_CINZA
+    numBox.TextColor3 = COR_TEXTO
+    numBox.TextSize = 9
+    numBox.Font = Enum.Font.GothamBold
+    numBox.ClearTextOnFocus = true
+    numBox.ZIndex = 8
+    Instance.new("UICorner", numBox).CornerRadius = UDim.new(0, 4)
+
+    local numStroke = Instance.new("UIStroke", numBox)
+    numStroke.Color = COR_BORDA
+    numStroke.Thickness = 1
+    numStroke.Transparency = 0.25
 
     local track = Instance.new("TextButton", container)
     track.Size = UDim2.new(1, -20, 0, 6)
@@ -1819,15 +1801,48 @@ function UI.Slider(parent, opts)
 
     local currentVal = defaultVal
     local draggingSlider = false
+    local activeInput = nil
     local ultimoMovimentoId = 0
+    local sincronizandoBox = false
 
-    local inclinacaoBarra = 2.5 -- Inclinação sutil na barra para não sair do card
+    local inclinacaoBarra = 2.5
     local tweenMovimento = TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
     local tweenRotacao = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
     local tweenReset = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
+    local function setScrollParent(ativo)
+        if parent and parent:IsA("ScrollingFrame") then
+            parent.ScrollingEnabled = ativo
+        end
+    end
+
+    local api = {}
+
+    local function soltarSlider()
+        if not draggingSlider then return end
+        draggingSlider = false
+        activeInput = nil
+        if _G.RD4X_SliderAtivo == api then
+            _G.RD4X_SliderAtivo = nil
+        end
+        setScrollParent(true)
+
+        TweenService:Create(track, tweenReset, { Rotation = 0 }):Play()
+        TweenService:Create(knob, tweenReset, { Size = UDim2.new(0, 12, 0, 12) }):Play()
+    end
+
+    api.ForceRelease = soltarSlider
+
+    local function atualizarCaixaTexto()
+        if numBox:IsFocused() then return end
+        sincronizandoBox = true
+        numBox.Text = tostring(currentVal)
+        sincronizandoBox = false
+    end
+
     local function animarVisual(norm, direcao)
         valueLbl.Text = tostring(currentVal) .. suffix
+        atualizarCaixaTexto()
 
         TweenService:Create(fill, tweenMovimento, {
             Size = UDim2.new(norm, 0, 1, 0)
@@ -1855,32 +1870,66 @@ function UI.Slider(parent, opts)
         end
     end
 
+    local function aplicarValor(novoBruto, dispararCallback)
+        local numero = tonumber(novoBruto)
+        if not numero then
+            atualizarCaixaTexto()
+            return
+        end
+
+        local novo = math.clamp(math.floor(numero + 0.5), minVal, maxVal)
+        local direcao = (novo > currentVal and 1) or (novo < currentVal and -1) or 0
+        currentVal = novo
+
+        local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
+        animarVisual(norm, direcao)
+
+        if dispararCallback and opts.Callback then
+            pcall(opts.Callback, currentVal)
+        end
+    end
+
     local function setSliderFromX(posX)
         local absPos = track.AbsolutePosition.X
         local absSize = math.max(track.AbsoluteSize.X, 1)
         local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
         local raw = minVal + (maxVal - minVal) * alpha
-        local stepped = math.floor(raw + 0.5)
-
-        local direcao = 0
-        if stepped > currentVal then
-            direcao = 1
-        elseif stepped < currentVal then
-            direcao = -1
-        end
-
-        currentVal = stepped
-        local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
-        animarVisual(norm, direcao)
-
-        if opts.Callback then
-            pcall(opts.Callback, currentVal)
-        end
+        aplicarValor(raw, true)
     end
+
+    numBox.Focused:Connect(function()
+        TweenService:Create(numStroke, TweenInfo.new(0.15), {
+            Color = _G.RD4X_COR_VERMELHO,
+            Transparency = 0
+        }):Play()
+    end)
+
+    numBox.FocusLost:Connect(function()
+        TweenService:Create(numStroke, TweenInfo.new(0.15), {
+            Color = COR_BORDA,
+            Transparency = 0.25
+        }):Play()
+
+        if sincronizandoBox then return end
+        local limpo = tostring(numBox.Text or ""):gsub("[^%d%-]", "")
+        if limpo == "" or limpo == "-" then
+            atualizarCaixaTexto()
+            return
+        end
+        aplicarValor(limpo, true)
+    end)
 
     track.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if _G.RD4X_SliderAtivo and _G.RD4X_SliderAtivo ~= api then
+                pcall(function() _G.RD4X_SliderAtivo.ForceRelease() end)
+            end
+
             draggingSlider = true
+            activeInput = input
+            _G.RD4X_SliderAtivo = api
+            setScrollParent(false)
+
             TweenService:Create(knob, tweenRotacao, {
                 Size = UDim2.new(0, 15, 0, 15)
             }):Play()
@@ -1889,38 +1938,27 @@ function UI.Slider(parent, opts)
     end)
 
     UserInputService.InputChanged:Connect(function(input)
-        if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            setSliderFromX(input.Position.X)
+        if draggingSlider and _G.RD4X_SliderAtivo == api and input == activeInput then
+            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                setSliderFromX(input.Position.X)
+            end
         end
     end)
 
     UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            if draggingSlider then
-                draggingSlider = false
-                TweenService:Create(track, tweenReset, {
-                    Rotation = 0
-                }):Play()
-                TweenService:Create(knob, tweenReset, {
-                    Size = UDim2.new(0, 12, 0, 12)
-                }):Play()
-            end
+        if draggingSlider and _G.RD4X_SliderAtivo == api and input == activeInput then
+            soltarSlider()
         end
     end)
 
-    return {
-        Set = function(v)
-            local novo = math.clamp(math.floor((tonumber(v) or minVal) + 0.5), minVal, maxVal)
-            local direcao = (novo > currentVal and 1) or (novo < currentVal and -1) or 0
-            currentVal = novo
-            local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
-            animarVisual(norm, direcao)
-            if opts.Callback then
-                pcall(opts.Callback, currentVal)
-            end
-        end
-    }
+    api.Set = function(v)
+        aplicarValor(v, true)
+    end
+
+    return api
 end
+
+
 
 _G.RD4X_UI = UI
 
@@ -1939,7 +1977,6 @@ local function ShowTab(name)
             f.Visible = false
         end
     end
-
 
     for n, b in pairs(TabButtons) do
         local txt = b:FindFirstChildOfClass("TextLabel")
@@ -1980,7 +2017,7 @@ local function CreateTab(name, iconId, displayName)
     txt.Size = UDim2.new(1, -40, 1, 0)
     txt.Position = UDim2.new(0, iconId and 34 or 10, 0, 0)
     txt.BackgroundTransparency = 1
-    txt.Text = displayName or name          -- 👈 único ponto que muda
+    txt.Text = displayName or name
     txt.TextColor3 = COR_TEXTO_CINZA
     txt.TextSize = 10
     txt.Font = Enum.Font.GothamBold
@@ -2004,8 +2041,8 @@ local function CreateTab(name, iconId, displayName)
     layout.Padding = UDim.new(0, 6)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
 
-    TabFrames[name] = content               -- 👈 chave continua PT
-    TabButtons[name] = btn                  -- 👈 chave continua PT
+    TabFrames[name] = content
+    TabButtons[name] = btn
 
     btn.MouseButton1Click:Connect(function() ShowTab(name) end)
     return content
@@ -2036,35 +2073,38 @@ _G.RD4X_TabFrames = TabFrames
 _G.RD4X_TabButtons = TabButtons
 
 -- ============================================================================
--- TELA GLOBAL PRETA TRANSLÚCIDA + LOOP + ABA EXCLUSIVA DO CRIADOR (ID: 4200878493)
+-- TELA GLOBAL PRETA TRANSLÚCIDA + LOOP /api/v2/sync + BLOQUEIO GLOBAL + CRIADOR
 -- ============================================================================
 local GLOBAL_MSG_ENDPOINT = API_URL .. "/api/v2/global-message"
+local BLOQUEIO_LAUNCHER_PADRAO = 15
 _G.RD4X_UltimoAvisoId = _G.RD4X_UltimoAvisoId or nil
 
-local function fazerHttpGlobal(opcoes)
-    local reqFn = (syn and syn.request)
-        or (http and http.request)
-        or http_request
-        or request
+local function sincronizarBloqueioGlobal(segundosRestantes, unixAlvo)
+    local agoraClock = os.clock()
+    local agoraUnix = os.time()
+    local restante = 0
 
-    if reqFn then
-        local ok, resp = pcall(reqFn, opcoes)
-        if ok and resp then
-            return true, resp.Body, resp.StatusCode
-        end
-        return false, nil, nil
+    if type(unixAlvo) == "number" and unixAlvo > 0 then
+        restante = math.max(0, unixAlvo - agoraUnix)
+    elseif type(segundosRestantes) == "number" and segundosRestantes > 0 then
+        restante = segundosRestantes
     end
 
-    if opcoes.Method == "GET" then
-        local ok, body = pcall(function()
-            return game:HttpGet(opcoes.Url)
-        end)
-        if ok and body then
-            return true, body, 200
-        end
+    if restante > 0 then
+        local novoClock = agoraClock + restante
+        local novoUnix = agoraUnix + restante
+        _G.RD4X_BloqueioBrookhavenEndClock = math.max(tonumber(_G.RD4X_BloqueioBrookhavenEndClock) or 0, novoClock)
+        _G.RD4X_BloqueioBrookhavenEndUnix = math.max(tonumber(_G.RD4X_BloqueioBrookhavenEndUnix) or 0, novoUnix)
+        _G.RD4X_BloqueioBrookhavenAte = _G.RD4X_BloqueioBrookhavenEndClock
     end
+end
 
-    return false, nil, nil
+local function obterTempoRestanteBloqueioGlobal()
+    local agoraClock = os.clock()
+    local agoraUnix = os.time()
+    local restClock = (tonumber(_G.RD4X_BloqueioBrookhavenEndClock) or tonumber(_G.RD4X_BloqueioBrookhavenAte) or 0) - agoraClock
+    local restUnix = (tonumber(_G.RD4X_BloqueioBrookhavenEndUnix) or 0) - agoraUnix
+    return math.max(0, restClock, restUnix)
 end
 
 local function mostrarTelaAvisoGlobal(titulo, mensagem, duracao)
@@ -2231,8 +2271,8 @@ local function mostrarTelaAvisoGlobal(titulo, mensagem, duracao)
 end
 
 local function abrirLauncherComBloqueioBrookhaven(segundosBloqueio)
-    local duracaoBloqueio = tonumber(segundosBloqueio) or 15
-    _G.RD4X_BloqueioBrookhavenAte = os.clock() + duracaoBloqueio
+    local duracaoBloqueio = tonumber(segundosBloqueio) or BLOQUEIO_LAUNCHER_PADRAO
+    sincronizarBloqueioGlobal(duracaoBloqueio, os.time() + duracaoBloqueio)
 
     pcall(function()
         _G.RD4X_SessionId = (_G.RD4X_SessionId or 0) + 1
@@ -2256,9 +2296,9 @@ local function abrirLauncherComBloqueioBrookhaven(segundosBloqueio)
             table.insert(locais, hui)
         end
     end
-    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-    if playerGui then
-        table.insert(locais, playerGui)
+    local playerGuiLocal = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    if playerGuiLocal then
+        table.insert(locais, playerGuiLocal)
     end
 
     for _, parentAlvo in ipairs(locais) do
@@ -2279,27 +2319,83 @@ local function abrirLauncherComBloqueioBrookhaven(segundosBloqueio)
     end)
 end
 
+local function processarBloqueioApi(syncData)
+    if type(syncData) ~= "table" then return end
+
+    local lockObj = syncData.updateLock or syncData.lock or syncData.maintenanceLock
+    if type(lockObj) == "table" then
+        local active = lockObj.active
+        if active == nil then active = true end
+        if active then
+            local rem = tonumber(lockObj.remainingSeconds or lockObj.secondsLeft or lockObj.duration)
+            local untilUnix = tonumber(lockObj.untilUnix or lockObj.expiresAt or lockObj.lockedUntil)
+            sincronizarBloqueioGlobal(rem, untilUnix)
+        end
+    end
+
+    local gm = syncData.globalMessage
+    if type(gm) == "table" then
+        local msgId = tostring(gm.id or "")
+        if msgId:sub(1, 10) == "CD_UPDATE_" then
+            local duracao = tonumber(gm.duration) or 6
+            local lockSec = tonumber(gm.lockDuration or gm.blockSeconds) or BLOQUEIO_LAUNCHER_PADRAO
+            local createdUnix = tonumber(gm.createdAtUnix or gm.timestamp or gm.createdAt)
+            local untilUnix = tonumber(gm.untilUnix or gm.expiresAt or gm.lockedUntil)
+
+            if untilUnix and untilUnix > 0 then
+                sincronizarBloqueioGlobal(nil, untilUnix)
+            elseif createdUnix and createdUnix > 0 then
+                local fimEstimado = createdUnix + duracao + lockSec
+                if fimEstimado > os.time() then
+                    sincronizarBloqueioGlobal(nil, fimEstimado)
+                end
+            end
+        end
+    end
+end
+
 local function processarAvisoGlobal(dados)
     if type(dados) ~= "table" then return end
     local msgId   = tostring(dados.id or "")
     local texto   = tostring(dados.message or dados.texto or "")
     local titulo  = tostring(dados.title or dados.titulo or "📢 Aviso Admins")
     local duracao = tonumber(dados.duration) or 6
+    local lockSec = tonumber(dados.lockDuration or dados.blockSeconds) or BLOQUEIO_LAUNCHER_PADRAO
 
     if texto == "" or msgId == "" or msgId == "0" then return end
+
+    local ehUpdate = (tostring(msgId):sub(1, 10) == "CD_UPDATE_")
+    if ehUpdate then
+        local createdUnix = tonumber(dados.createdAtUnix or dados.timestamp or dados.createdAt)
+        local untilUnix = tonumber(dados.untilUnix or dados.expiresAt or dados.lockedUntil)
+        if untilUnix and untilUnix > 0 then
+            sincronizarBloqueioGlobal(nil, untilUnix)
+        elseif createdUnix and createdUnix > 0 then
+            local fimEstimado = createdUnix + duracao + lockSec
+            if fimEstimado > os.time() then
+                sincronizarBloqueioGlobal(nil, fimEstimado)
+            end
+        end
+    end
+
     if _G.RD4X_UltimoAvisoId == msgId then return end
 
     if _G.RD4X_PrimeiroCheckGlobal == nil then
         _G.RD4X_PrimeiroCheckGlobal = true
         _G.RD4X_UltimoAvisoId = msgId
+        if ehUpdate and obterTempoRestanteBloqueioGlobal() > 0 then
+            pcall(function()
+                abrirLauncherComBloqueioBrookhaven(obterTempoRestanteBloqueioGlobal())
+            end)
+        end
         return
     end
 
-        _G.RD4X_UltimoAvisoId = msgId
-    if tostring(msgId):sub(1, 10) == "CD_UPDATE_" then
+    _G.RD4X_UltimoAvisoId = msgId
+    if ehUpdate then
         pcall(function()
             _G.RD4X_NotifyCountdown(titulo, texto, duracao, function()
-                abrirLauncherComBloqueioBrookhaven(15)
+                abrirLauncherComBloqueioBrookhaven(lockSec)
             end)
         end)
     else
@@ -2309,11 +2405,18 @@ local function processarAvisoGlobal(dados)
     end
 end
 
--- Loop em background para TODOS os usuários com o script aberto receberem a tela
+-- Loop único em background: recebe aviso global + bloqueio global + comandos remotos em 1 requisição
 task.spawn(function()
     while _G.RD4X_SessionId == sessaoAtual and ScreenGui.Parent do
+        local syncUrl = string.format(
+            "%s/api/v2/sync?userId=%s&nick=%s",
+            API_URL,
+            HttpService:UrlEncode(tostring(LocalPlayer.UserId)),
+            HttpService:UrlEncode(tostring(LocalPlayer.Name))
+        )
+
         local ok, body = fazerHttpGlobal({
-            Url = GLOBAL_MSG_ENDPOINT,
+            Url = syncUrl,
             Method = "GET",
             Headers = { ["Accept"] = "application/json" }
         })
@@ -2322,12 +2425,19 @@ task.spawn(function()
             local okJson, parsed = pcall(function()
                 return HttpService:JSONDecode(body)
             end)
-            if okJson and type(parsed) == "table" then
-                processarAvisoGlobal(parsed.data or parsed)
+            if okJson and type(parsed) == "table" and parsed.success and type(parsed.data) == "table" then
+                processarBloqueioApi(parsed.data)
+                processarAvisoGlobal(parsed.data.globalMessage)
+
+                if type(parsed.data.commands) == "table" and type(_G.RD4X_ExecutarComandoRecebido) == "function" then
+                    for _, cmd in ipairs(parsed.data.commands) do
+                        pcall(_G.RD4X_ExecutarComandoRecebido, cmd)
+                    end
+                end
             end
         end
 
-        task.wait(6)
+        task.wait(5)
     end
 end)
 
@@ -2374,7 +2484,7 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
         end
     })
 
-        UI.Button(Tabs.Creator, {
+    UI.Button(Tabs.Creator, {
         Name = "Enviar Mensagem Global",
         Description = "Abre a tela global para todos com o hub aberto",
         Callback = function()
@@ -2412,9 +2522,9 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
         end
     })
 
-        UI.Button(Tabs.Creator, {
+    UI.Button(Tabs.Creator, {
         Name = "Enviar Notify de Contagem (Update)",
-        Description = "Mostra contagem para todos; ao zerar, abre o Launcher e bloqueia Brookhaven por 15s",
+        Description = "Mostra contagem para todos; ao zerar, abre o Launcher e bloqueia Brookhaven globalmente por 15s",
         Callback = function()
             local textoLimpo = mensagemGlobalInput:gsub("^%s+", ""):gsub("%s+$", "")
             if textoLimpo == "" then
@@ -2422,12 +2532,19 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
                 return
             end
 
+            local agoraUnix = os.time()
+            local durSec = tonumber(duracaoGlobalInput) or 6
+            local lockSec = BLOQUEIO_LAUNCHER_PADRAO
+
             local payload = {
                 userId = LocalPlayer.UserId,
-                id = "CD_UPDATE_" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999)),
+                id = "CD_UPDATE_" .. tostring(agoraUnix) .. "_" .. tostring(math.random(1000, 9999)),
                 title = tituloGlobalInput,
                 message = textoLimpo,
-                duration = duracaoGlobalInput
+                duration = durSec,
+                lockDuration = lockSec,
+                createdAtUnix = agoraUnix,
+                untilUnix = agoraUnix + durSec + lockSec
             }
 
             local ok, _, status = fazerHttpGlobal({
@@ -2442,10 +2559,11 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
             if ok and (not status or (status >= 200 and status < 300)) then
                 _G.RD4X_PrimeiroCheckGlobal = true
                 _G.RD4X_UltimoAvisoId = payload.id
+                sincronizarBloqueioGlobal(nil, payload.untilUnix)
                 _G.RD4X_NotifyCountdown(payload.title, payload.message, payload.duration, function()
-                    abrirLauncherComBloqueioBrookhaven(15)
+                    abrirLauncherComBloqueioBrookhaven(lockSec)
                 end)
-                Notify("Creator", "Contagem global enviada!", 2)
+                Notify("Creator", "Contagem e bloqueio global enviados!", 2)
             else
                 Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
             end
@@ -2461,7 +2579,6 @@ UI.Paragraph(Tabs.Skins, {
 Title = "Aviso do RD4X!", Content = "Em Breve!",
 Icon = "11955919656"
 })
-
 
 -- ABA INFORMAÇÕES
 
@@ -2534,7 +2651,6 @@ BotaoCopyLink.MouseButton1Click:Connect(function()
     pcall(function() setclipboard("https://discord.gg/kZzuySatK9") end)
 end)
 
-local TituloInfo = Instance.new("TextLabel", infoContent)
 UI.InfoBlock(Tabs.Principal, {
     Title = "Rd4X Info",
     Description = "VERSÃO BETA. Você pode encontrar bugs.",
@@ -2656,7 +2772,6 @@ ReconectarArrow.TextSize = 14
 ReconectarArrow.Font = Enum.Font.GothamBold
 ReconectarArrow.ZIndex = 7
 
--- ✅ DEPOIS
 BotaoReconectar.MouseEnter:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
 BotaoReconectar.MouseLeave:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
 BotaoReconectar.MouseButton1Click:Connect(function()
@@ -2664,7 +2779,6 @@ BotaoReconectar.MouseButton1Click:Connect(function()
 end)
 
 task.spawn(function()
-    -- Aguarda o RE ficar disponível (até 30s, checando a cada 0.5s)
     local RE, rpText
     local tentativas = 0
     repeat
@@ -2679,16 +2793,14 @@ task.spawn(function()
         return
     end
 
-    -- Aplica bio de boas-vindas
     pcall(function()
         rpText:FireServer("RolePlayBio", "W3lc0m3, " .. LocalPlayer.Name)
     end)
     task.wait(0.5)
 
-    -- Aplica nome personalizado
     local nomeFinal
     if LocalPlayer.UserId == MEU_ID_CREATOR then
-        nomeFinal = "Rd4X Creator◾"
+        nomeFinal = "🇧🇷 Rd4X Creator◾"
     else
         nomeFinal = "🇧🇷 Rd4X User◾"
     end
@@ -2696,7 +2808,6 @@ task.spawn(function()
         rpText:FireServer("RolePlayName", nomeFinal)
     end)
 
-    -- Reaplica após respawn (para caso o jogador morra)
     LocalPlayer.CharacterAdded:Connect(function()
         task.wait(3)
         local RE2 = ReplicatedStorage:FindFirstChild("RE")
