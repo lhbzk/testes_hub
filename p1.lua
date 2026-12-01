@@ -1753,7 +1753,6 @@ function UI.Dropdown(parent, opts)
 
     return api
 end
-
 function UI.Slider(parent, opts)
     local minVal = opts.Min or 1
     local maxVal = opts.Max or 100
@@ -1807,8 +1806,9 @@ function UI.Slider(parent, opts)
     fill.ZIndex = 8
     Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 
+    -- Knob em formato de pílula para a inclinação ficar bem visível
     local knob = Instance.new("Frame", track)
-    knob.Size = UDim2.new(0, 12, 0, 12)
+    knob.Size = UDim2.new(0, 16, 0, 11)
     knob.AnchorPoint = Vector2.new(0.5, 0.5)
     knob.Position = UDim2.new((defaultVal - minVal) / math.max(maxVal - minVal, 1), 0, 0.5, 0)
     knob.BackgroundColor3 = COR_TEXTO
@@ -1818,6 +1818,37 @@ function UI.Slider(parent, opts)
 
     local currentVal = defaultVal
     local draggingSlider = false
+    local ultimoMovimentoId = 0
+
+    local inclinacaoMax = 16
+    local tweenMovimento = TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local tweenRotacao = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local tweenReset = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+    local function animarVisual(norm, direcao, animarBarra)
+        valueLbl.Text = tostring(currentVal) .. suffix
+
+        if animarBarra then
+            TweenService:Create(fill, tweenMovimento, { Size = UDim2.new(norm, 0, 1, 0) }):Play()
+            TweenService:Create(knob, tweenMovimento, { Position = UDim2.new(norm, 0, 0.5, 0) }):Play()
+        else
+            fill.Size = UDim2.new(norm, 0, 1, 0)
+            knob.Position = UDim2.new(norm, 0, 0.5, 0)
+        end
+
+        if direcao and direcao ~= 0 then
+            local angulo = (direcao > 0) and inclinacaoMax or -inclinacaoMax
+            TweenService:Create(knob, tweenRotacao, { Rotation = angulo }):Play()
+
+            ultimoMovimentoId = ultimoMovimentoId + 1
+            local idAtual = ultimoMovimentoId
+            task.delay(0.13, function()
+                if idAtual == ultimoMovimentoId and knob and knob.Parent then
+                    TweenService:Create(knob, tweenReset, { Rotation = 0 }):Play()
+                end
+            end)
+        end
+    end
 
     local function setSliderFromX(posX)
         local absPos = track.AbsolutePosition.X
@@ -1825,12 +1856,17 @@ function UI.Slider(parent, opts)
         local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
         local raw = minVal + (maxVal - minVal) * alpha
         local stepped = math.floor(raw + 0.5)
-        currentVal = stepped
 
+        local direcao = 0
+        if stepped > currentVal then
+            direcao = 1
+        elseif stepped < currentVal then
+            direcao = -1
+        end
+
+        currentVal = stepped
         local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
-        fill.Size = UDim2.new(norm, 0, 1, 0)
-        knob.Position = UDim2.new(norm, 0, 0.5, 0)
-        valueLbl.Text = tostring(currentVal) .. suffix
+        animarVisual(norm, direcao, true)
 
         if opts.Callback then
             pcall(opts.Callback, currentVal)
@@ -1840,6 +1876,7 @@ function UI.Slider(parent, opts)
     track.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             draggingSlider = true
+            TweenService:Create(knob, tweenRotacao, { Size = UDim2.new(0, 19, 0, 13) }):Play()
             setSliderFromX(input.Position.X)
         end
     end)
@@ -1852,17 +1889,23 @@ function UI.Slider(parent, opts)
 
     UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            draggingSlider = false
+            if draggingSlider then
+                draggingSlider = false
+                TweenService:Create(knob, tweenReset, {
+                    Rotation = 0,
+                    Size = UDim2.new(0, 16, 0, 11)
+                }):Play()
+            end
         end
     end)
 
     return {
         Set = function(v)
-            currentVal = math.clamp(math.floor((tonumber(v) or minVal) + 0.5), minVal, maxVal)
+            local novo = math.clamp(math.floor((tonumber(v) or minVal) + 0.5), minVal, maxVal)
+            local direcao = (novo > currentVal and 1) or (novo < currentVal and -1) or 0
+            currentVal = novo
             local norm = (currentVal - minVal) / math.max(maxVal - minVal, 1)
-            fill.Size = UDim2.new(norm, 0, 1, 0)
-            knob.Position = UDim2.new(norm, 0, 0.5, 0)
-            valueLbl.Text = tostring(currentVal) .. suffix
+            animarVisual(norm, direcao, true)
             if opts.Callback then
                 pcall(opts.Callback, currentVal)
             end
