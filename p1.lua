@@ -226,6 +226,7 @@ local MEU_ID_CREATOR = 4200878493
 local API_URL = "https://utfmsursyd.apps.bot-hosting.cloud"
 _G.RD4X_API_URL = API_URL
 _G.RD4X_CREATOR_ID = MEU_ID_CREATOR
+_G.RD4X_Plano = _G.RD4X_Plano or "FREE"
 
 local function fazerHttpGlobal(opcoes)
     local reqFn = (syn and syn.request)
@@ -253,10 +254,23 @@ local function fazerHttpGlobal(opcoes)
     return false, nil, nil
 end
 
+local function normalizarPlano(valor)
+    local p = tostring(valor or ""):upper()
+    if p == "VIP" or p == "PREMIUM" or p == "FREE" then
+        return p
+    end
+    return nil
+end
+
 local function VerificarWhitelist()
     if LocalPlayer.UserId == MEU_ID_CREATOR then
+        _G.RD4X_Plano = "VIP"
+        if _G.RD4X_SetPlano then
+            _G.RD4X_SetPlano("VIP")
+        end
         return true
     end
+
     local sucesso, resposta = pcall(function()
         local urlReq = string.format(
             "%s/api/v2/whitelist?nick=%s&userid=%s",
@@ -274,8 +288,80 @@ local function VerificarWhitelist()
         end
         return HttpService:JSONDecode(body)
     end)
-    if sucesso and type(resposta) == "table" and (resposta.success == true or resposta.whitelisted == true) then
-        return true
+
+    if sucesso and type(resposta) == "table" then
+        local dados = (type(resposta.data) == "table") and resposta.data or resposta
+        local nickJogador = tostring(LocalPlayer.Name):lower()
+        local idJogador = tostring(LocalPlayer.UserId)
+
+        local encontradoNaLista = false
+        local planoNaLista = nil
+
+        local listasPossiveis = {
+            resposta.whitelist,
+            resposta.users,
+            resposta.players,
+            dados.whitelist,
+            dados.users,
+            dados.players
+        }
+
+        for _, lista in ipairs(listasPossiveis) do
+            if type(lista) == "table" then
+                for chave, item in pairs(lista) do
+                    if type(item) == "string" then
+                        if item:lower() == nickJogador or item == idJogador then
+                            encontradoNaLista = true
+                            break
+                        end
+                    elseif type(item) == "table" then
+                        local itemNick = tostring(item.nick or item.name or item.username or ""):lower()
+                        local itemId = tostring(item.userid or item.userId or item.id or "")
+                        if (itemNick ~= "" and itemNick == nickJogador) or (itemId ~= "" and itemId == idJogador) then
+                            encontradoNaLista = true
+                            planoNaLista = normalizarPlano(item.plan or item.tier or item.plano or item.role or item.type)
+                            break
+                        end
+                    elseif type(chave) == "string" and chave:lower() == nickJogador and item then
+                        encontradoNaLista = true
+                        if type(item) == "string" then
+                            planoNaLista = normalizarPlano(item)
+                        elseif type(item) == "table" then
+                            planoNaLista = normalizarPlano(item.plan or item.tier or item.plano or item.role)
+                        end
+                        break
+                    end
+                end
+            end
+            if encontradoNaLista then break end
+        end
+
+        local autorizado = (
+            resposta.success == true
+            or resposta.whitelisted == true
+            or dados.success == true
+            or dados.whitelisted == true
+            or encontradoNaLista
+        )
+
+        if autorizado then
+            local planoDetectado = normalizarPlano(
+                resposta.plan or resposta.tier or resposta.plano or resposta.role
+                or dados.plan or dados.tier or dados.plano or dados.role
+                or planoNaLista
+            ) or "PREMIUM"
+
+            _G.RD4X_Plano = planoDetectado
+            if _G.RD4X_SetPlano then
+                _G.RD4X_SetPlano(planoDetectado)
+            end
+            return true
+        end
+    end
+
+    _G.RD4X_Plano = "FREE"
+    if _G.RD4X_SetPlano then
+        _G.RD4X_SetPlano("FREE")
     end
     return false
 end
@@ -792,7 +878,7 @@ IconHeader.ZIndex = 6
 Instance.new("UICorner", IconHeader).CornerRadius = UDim.new(1, 0)
 
 local TitleHeader = Instance.new("TextLabel", Header)
-TitleHeader.Size = UDim2.new(0, 320, 0, 38)
+TitleHeader.Size = UDim2.new(0, 260, 0, 38)
 TitleHeader.Position = UDim2.new(0, 34, 0, 0)
 TitleHeader.BackgroundTransparency = 1
 TitleHeader.Text = "  Rd4X HUB > Brookhaven 🏡 RP < 'PT'"
@@ -803,8 +889,8 @@ TitleHeader.TextXAlignment = Enum.TextXAlignment.Left
 TitleHeader.ZIndex = 6
 
 local UserCredit = Instance.new("TextLabel", Header)
-UserCredit.Size = UDim2.new(0, 200, 0, 38)
-UserCredit.Position = UDim2.new(1, -300, 0, 0)
+UserCredit.Size = UDim2.new(0, 85, 0, 38)
+UserCredit.Position = UDim2.new(1, -245, 0, 0)
 UserCredit.BackgroundTransparency = 1
 UserCredit.Text = "By nxz7"
 UserCredit.TextColor3 = COR_VERMELHO
@@ -812,6 +898,49 @@ UserCredit.TextSize = 9
 UserCredit.Font = Enum.Font.GothamBold
 UserCredit.TextXAlignment = Enum.TextXAlignment.Right
 UserCredit.ZIndex = 6
+
+local PlanoBadge = Instance.new("Frame", Header)
+PlanoBadge.Name = "PlanoBadgeHeader"
+PlanoBadge.AnchorPoint = Vector2.new(1, 0.5)
+PlanoBadge.Position = UDim2.new(1, -66, 0.5, 0)
+PlanoBadge.Size = UDim2.new(0, 58, 0, 18)
+PlanoBadge.BackgroundColor3 = COR_SECUNDARIA
+PlanoBadge.BackgroundTransparency = 0.1
+PlanoBadge.BorderSizePixel = 0
+PlanoBadge.ZIndex = 7
+Instance.new("UICorner", PlanoBadge).CornerRadius = UDim.new(1, 0)
+
+local PlanoStroke = Instance.new("UIStroke", PlanoBadge)
+PlanoStroke.Thickness = 1
+PlanoStroke.Transparency = 0.25
+
+local PlanoLabel = Instance.new("TextLabel", PlanoBadge)
+PlanoLabel.Size = UDim2.new(1, 0, 1, 0)
+PlanoLabel.BackgroundTransparency = 1
+PlanoLabel.Text = "FREE"
+PlanoLabel.TextSize = 9
+PlanoLabel.Font = Enum.Font.GothamBold
+PlanoLabel.ZIndex = 8
+
+local function aplicarPlanoHeader(novoPlano)
+    local p = normalizarPlano(novoPlano) or "FREE"
+    _G.RD4X_Plano = p
+    PlanoLabel.Text = p
+
+    local cor = COR_TEXTO_CINZA
+    if p == "VIP" then
+        cor = Color3.fromRGB(250, 204, 21)
+    elseif p == "PREMIUM" then
+        cor = Color3.fromRGB(168, 85, 247)
+    end
+
+    PlanoBadge.Size = UDim2.new(0, math.max(52, #p * 8 + 16), 0, 18)
+    PlanoLabel.TextColor3 = cor
+    PlanoStroke.Color = cor
+end
+
+_G.RD4X_SetPlano = aplicarPlanoHeader
+aplicarPlanoHeader(_G.RD4X_Plano or (UsuarioAutorizado and "PREMIUM" or "FREE"))
 
 local MinimizeBtn = Instance.new("ImageButton", Header)
 MinimizeBtn.Size = UDim2.new(0, 24, 0, 24)
