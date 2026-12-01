@@ -1958,6 +1958,52 @@ function UI.Slider(parent, opts)
     return api
 end
 
+function UI.Separator(parent, opts)
+    opts = opts or {}
+
+    local container = Instance.new("Frame", parent)
+    container.Size = UDim2.new(1, -4, 0, 22)
+    container.BackgroundTransparency = 1
+    container.BorderSizePixel = 0
+    container.ZIndex = 6
+
+    local temIcone = false
+    local numId = opts.Icon and tostring(opts.Icon):match("%d+")
+    if numId then
+        temIcone = true
+    end
+
+    local linhaEsquerda = Instance.new("Frame", container)
+    linhaEsquerda.AnchorPoint = Vector2.new(0, 0.5)
+    linhaEsquerda.Position = UDim2.new(0, 8, 0.5, 0)
+    linhaEsquerda.Size = temIcone and UDim2.new(0.5, -24, 0, 1) or UDim2.new(1, -16, 0, 1)
+    linhaEsquerda.BackgroundColor3 = COR_BORDA
+    linhaEsquerda.BackgroundTransparency = 0.45
+    linhaEsquerda.BorderSizePixel = 0
+    linhaEsquerda.ZIndex = 7
+
+    if temIcone then
+        local img = Instance.new("ImageLabel", container)
+        img.AnchorPoint = Vector2.new(0.5, 0.5)
+        img.Position = UDim2.new(0.5, 0, 0.5, 0)
+        img.Size = UDim2.new(0, 16, 0, 16)
+        img.BackgroundTransparency = 1
+        img.Image = "rbxthumb://type=Asset&id=" .. numId .. "&w=150&h=150"
+        img.ImageColor3 = COR_TEXTO_CINZA
+        img.ZIndex = 8
+
+        local linhaDireita = Instance.new("Frame", container)
+        linhaDireita.AnchorPoint = Vector2.new(1, 0.5)
+        linhaDireita.Position = UDim2.new(1, -8, 0.5, 0)
+        linhaDireita.Size = UDim2.new(0.5, -24, 0, 1)
+        linhaDireita.BackgroundColor3 = COR_BORDA
+        linhaDireita.BackgroundTransparency = 0.45
+        linhaDireita.BorderSizePixel = 0
+        linhaDireita.ZIndex = 7
+    end
+
+    return container
+end
 
 
 _G.RD4X_UI = UI
