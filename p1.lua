@@ -889,8 +889,8 @@ TitleHeader.TextXAlignment = Enum.TextXAlignment.Left
 TitleHeader.ZIndex = 6
 
 local UserCredit = Instance.new("TextLabel", Header)
-UserCredit.Size = UDim2.new(0, 85, 0, 38)
-UserCredit.Position = UDim2.new(1, -245, 0, 0)
+UserCredit.Size = UDim2.new(0, 80, 0, 38)
+UserCredit.Position = UDim2.new(1, -242, 0, 0)
 UserCredit.BackgroundTransparency = 1
 UserCredit.Text = "By nxz7"
 UserCredit.TextColor3 = COR_VERMELHO
@@ -903,14 +903,15 @@ local PlanoBadge = Instance.new("Frame", Header)
 PlanoBadge.Name = "PlanoBadgeHeader"
 PlanoBadge.AnchorPoint = Vector2.new(1, 0.5)
 PlanoBadge.Position = UDim2.new(1, -66, 0.5, 0)
-PlanoBadge.Size = UDim2.new(0, 58, 0, 18)
+PlanoBadge.Size = UDim2.new(0, 48, 0, 16)
 PlanoBadge.BackgroundColor3 = COR_SECUNDARIA
-PlanoBadge.BackgroundTransparency = 0.1
+PlanoBadge.BackgroundTransparency = 0
 PlanoBadge.BorderSizePixel = 0
 PlanoBadge.ZIndex = 7
-Instance.new("UICorner", PlanoBadge).CornerRadius = UDim.new(1, 0)
+Instance.new("UICorner", PlanoBadge).CornerRadius = UDim.new(0, 5)
 
 local PlanoStroke = Instance.new("UIStroke", PlanoBadge)
+PlanoStroke.Color = COR_BORDA
 PlanoStroke.Thickness = 1
 PlanoStroke.Transparency = 0.25
 
@@ -918,6 +919,7 @@ local PlanoLabel = Instance.new("TextLabel", PlanoBadge)
 PlanoLabel.Size = UDim2.new(1, 0, 1, 0)
 PlanoLabel.BackgroundTransparency = 1
 PlanoLabel.Text = "FREE"
+PlanoLabel.TextColor3 = COR_TEXTO_CINZA
 PlanoLabel.TextSize = 9
 PlanoLabel.Font = Enum.Font.GothamBold
 PlanoLabel.ZIndex = 8
@@ -927,16 +929,28 @@ local function aplicarPlanoHeader(novoPlano)
     _G.RD4X_Plano = p
     PlanoLabel.Text = p
 
-    local cor = COR_TEXTO_CINZA
-    if p == "VIP" then
-        cor = Color3.fromRGB(250, 204, 21)
-    elseif p == "PREMIUM" then
-        cor = Color3.fromRGB(168, 85, 247)
-    end
+    local largura = math.max(44, #p * 7 + 12)
+    PlanoBadge.Size = UDim2.new(0, largura, 0, 16)
 
-    PlanoBadge.Size = UDim2.new(0, math.max(52, #p * 8 + 16), 0, 18)
-    PlanoLabel.TextColor3 = cor
-    PlanoStroke.Color = cor
+    if p == "VIP" then
+        PlanoBadge.BackgroundColor3 = COR_VERMELHO
+        PlanoBadge.BackgroundTransparency = 0.15
+        PlanoStroke.Color = Color3.fromRGB(165, 58, 82)
+        PlanoStroke.Transparency = 0.1
+        PlanoLabel.TextColor3 = COR_TEXTO
+    elseif p == "PREMIUM" then
+        PlanoBadge.BackgroundColor3 = COR_SECUNDARIA
+        PlanoBadge.BackgroundTransparency = 0
+        PlanoStroke.Color = COR_VERMELHO
+        PlanoStroke.Transparency = 0.35
+        PlanoLabel.TextColor3 = Color3.fromRGB(224, 155, 170)
+    else
+        PlanoBadge.BackgroundColor3 = COR_SECUNDARIA
+        PlanoBadge.BackgroundTransparency = 0
+        PlanoStroke.Color = COR_BORDA
+        PlanoStroke.Transparency = 0.25
+        PlanoLabel.TextColor3 = COR_TEXTO_CINZA
+    end
 end
 
 _G.RD4X_SetPlano = aplicarPlanoHeader
