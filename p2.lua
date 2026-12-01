@@ -134,6 +134,7 @@ local ultimoToqueCam = nil
 local hrpTravado = nil
 local hrpAnchoredAnterior = nil
 local platformStandAnterior = nil
+local autoRotateAnterior = nil
 
 local function sairFreeCam()
     freeCamAtivo = false
@@ -171,6 +172,9 @@ local function sairFreeCam()
             hrp.AssemblyLinearVelocity = Vector3.zero
             hrp.AssemblyAngularVelocity = Vector3.zero
         end
+            if hum then
+    hum.AutoRotate = (autoRotateAnterior ~= false)
+            end
 
         if hum then
             hum.PlatformStand = (platformStandAnterior == true)
@@ -186,8 +190,8 @@ local function sairFreeCam()
     hrpAnchoredAnterior = nil
     platformStandAnterior = nil
     dronePosicao = nil
+    autoRotateAnterior = nil
 end
-
 local function entrarFreeCam()
     if freeCamAtivo then return end
     freeCamAtivo = true
@@ -200,6 +204,7 @@ local function entrarFreeCam()
     hrpTravado = hrp
     hrpAnchoredAnterior = hrp and hrp.Anchored or false
     platformStandAnterior = hum and hum.PlatformStand or false
+    autoRotateAnterior = hum and hum.AutoRotate
 
     if hrp then
         pcall(function()
