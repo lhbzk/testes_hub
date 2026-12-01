@@ -629,7 +629,7 @@ local CINZA = Color3.fromRGB(151, 148, 157)
 local VINHO = Color3.fromRGB(126, 42, 61)
 
 -- Música de fundo do loading (troque o ID se quiser outra música)
-local MUSICA_LOADING_ID = "rbxassetid://1843404009"
+local MUSICA_LOADING_ID = "rbxassetid://109519762519301"
 local musicaLoading = nil
 
 local function pararMusicaLoading()
