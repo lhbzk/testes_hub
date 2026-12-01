@@ -63,47 +63,6 @@ UI.InfoBlock(Tabs.Player, {
     Description = "Velocidade e Pulo do seu personagem",
     Icon = "7992557371"
 })
-
-local valorSpeedInput = 16
-
-UI.Slider(Tabs.Player, {
-    Name = "Speed",
-    Min = 16,
-    Max = 200,
-    CurrentValue = valorSpeedInput,
-    Suffix = "",
-    Callback = function(v)
-        valorSpeedInput = tonumber(v) or 16
-        pcall(function()
-            local char = LocalPlayer.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hum then
-                hum.WalkSpeed = valorSpeedInput
-            end
-        end)
-    end
-})
-
-local valorJumpInput = 50
-
-UI.Slider(Tabs.Player, {
-    Name = "Jump",
-    Min = 50,
-    Max = 250,
-    CurrentValue = valorJumpInput,
-    Suffix = "",
-    Callback = function(v)
-        valorJumpInput = tonumber(v) or 50
-        pcall(function()
-            local char = LocalPlayer.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hum then
-                hum.JumpPower = valorJumpInput
-            end
-        end)
-    end
-})
-
 local sliderSpeed = UI.Slider(Tabs.Player, {
     Name = "Speed",
     Min = 16,
