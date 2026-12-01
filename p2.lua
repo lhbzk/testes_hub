@@ -105,7 +105,7 @@ UI.Slider(Tabs.Player, {
 })
 
 UI.Button(Tabs.Player, {
-    Name = "Reset Personagem",
+    Name = "Reset",
     Description = "Respawn",
     Callback = function()
         if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
@@ -116,23 +116,38 @@ UI.Button(Tabs.Player, {
 
 UI.InfoBlock(Tabs.Player, {
     Title = "Free Cam | Drone",
-    Description = "Camera livre sem colisao",
+    Description = "free cam sem colisão",
     Icon = "7992557371"
 })
+
 local freeCamAtivo = false
 local freeCamConexao = nil
+local freeCamInputChangedConn = nil
+local freeCamInputEndedConn = nil
 local dronePosicao = nil
 local droneVelocidade = 45
+local droneYaw = 0
+local dronePitch = 0
+local ultimoToqueCam = nil
 local hrpTravado = nil
 local hrpAnchoredAnterior = nil
 local platformStandAnterior = nil
 
 local function sairFreeCam()
     freeCamAtivo = false
+    ultimoToqueCam = nil
 
     if freeCamConexao then
         freeCamConexao:Disconnect()
         freeCamConexao = nil
+    end
+    if freeCamInputChangedConn then
+        freeCamInputChangedConn:Disconnect()
+        freeCamInputChangedConn = nil
+    end
+    if freeCamInputEndedConn then
+        freeCamInputEndedConn:Disconnect()
+        freeCamInputEndedConn = nil
     end
 
     local antigoGui = ScreenGui and ScreenGui:FindFirstChild("RD4X_DroneFreeCamGui")
@@ -171,6 +186,7 @@ local function entrarFreeCam()
     if freeCamAtivo then return end
     freeCamAtivo = true
 
+    local UserInputService = game:GetService("UserInputService")
     local char = LocalPlayer.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -193,11 +209,57 @@ local function entrarFreeCam()
         end)
     end
 
-    dronePosicao = (hrp and (hrp.Position + Vector3.new(0, 4, 0))) or Camera.CFrame.Position
+    local camInicial = Workspace.CurrentCamera or Camera
+    dronePosicao = (hrp and (hrp.Position + Vector3.new(0, 4, 0))) or camInicial.CFrame.Position
+
+    local lookInicial = camInicial.CFrame.LookVector
+    droneYaw = math.atan2(-lookInicial.X, -lookInicial.Z)
+    dronePitch = math.asin(math.clamp(lookInicial.Y, -1, 1))
+    ultimoToqueCam = nil
+
+    local sensibilidadeX = 0.0045
+    local sensibilidadeY = 0.0045
+    local limitePitch = math.rad(82)
+
+    local function rotacaoDroneCFrame()
+        return CFrame.fromOrientation(dronePitch, droneYaw, 0)
+    end
 
     pcall(function()
-        Camera.CameraType = Enum.CameraType.Scriptable
-        Camera.CFrame = CFrame.lookAt(dronePosicao, dronePosicao + Camera.CFrame.LookVector)
+        camInicial.CameraType = Enum.CameraType.Scriptable
+        camInicial.CFrame = CFrame.new(dronePosicao) * rotacaoDroneCFrame()
+    end)
+
+    freeCamInputChangedConn = UserInputService.InputChanged:Connect(function(input, gameProcessed)
+        if not freeCamAtivo then return end
+
+        if input.UserInputType == Enum.UserInputType.Touch then
+            -- Ignora o toque no canto inferior esquerdo onde fica o botão/analógico de andar
+            local vp = (Workspace.CurrentCamera or Camera).ViewportSize
+            local ehAreaAnalógico = (input.Position.X < vp.X * 0.42) and (input.Position.Y > vp.Y * 0.48)
+            if ehAreaAnalógico then return end
+
+            if ultimoToqueCam and ultimoToqueCam.input == input then
+                local delta = input.Position - ultimoToqueCam.pos
+                droneYaw = droneYaw - (delta.X * sensibilidadeX)
+                dronePitch = math.clamp(dronePitch - (delta.Y * sensibilidadeY), -limitePitch, limitePitch)
+            end
+            ultimoToqueCam = { input = input, pos = input.Position }
+
+        elseif input.UserInputType == Enum.UserInputType.MouseMovement then
+            local direitaSegurado = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+            local esquerdoSegurado = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+            if direitaSegurado or esquerdoSegurado or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+                droneYaw = droneYaw - (input.Delta.X * sensibilidadeX)
+                dronePitch = math.clamp(dronePitch - (input.Delta.Y * sensibilidadeY), -limitePitch, limitePitch)
+            end
+        end
+    end)
+
+    freeCamInputEndedConn = UserInputService.InputEnded:Connect(function(input)
+        if ultimoToqueCam and input == ultimoToqueCam.input then
+            ultimoToqueCam = nil
+        end
     end)
 
     freeCamConexao = RunService.RenderStepped:Connect(function(dt)
@@ -216,16 +278,18 @@ local function entrarFreeCam()
         local humAtual = charAtual and charAtual:FindFirstChildOfClass("Humanoid")
         local moveDirMundo = humAtual and humAtual.MoveDirection or Vector3.zero
 
+        local rotCF = rotacaoDroneCFrame()
         local deslocamento = Vector3.zero
+
         if moveDirMundo.Magnitude > 0.01 then
-            local lookFlat = Vector3.new(camAtual.CFrame.LookVector.X, 0, camAtual.CFrame.LookVector.Z)
+            local lookFlat = Vector3.new(rotCF.LookVector.X, 0, rotCF.LookVector.Z)
             if lookFlat.Magnitude > 0.001 then
                 lookFlat = lookFlat.Unit
             else
                 lookFlat = Vector3.new(0, 0, -1)
             end
 
-            local rightFlat = Vector3.new(camAtual.CFrame.RightVector.X, 0, camAtual.CFrame.RightVector.Z)
+            local rightFlat = Vector3.new(rotCF.RightVector.X, 0, rotCF.RightVector.Z)
             if rightFlat.Magnitude > 0.001 then
                 rightFlat = rightFlat.Unit
             else
@@ -235,15 +299,17 @@ local function entrarFreeCam()
             local frenteInput = moveDirMundo:Dot(lookFlat)
             local direitaInput = moveDirMundo:Dot(rightFlat)
 
-            deslocamento = (lookFlat * frenteInput) + (rightFlat * direitaInput)
-            if deslocamento.Magnitude > 1 then
-                deslocamento = deslocamento.Unit
+            -- Usa o LookVector completo (inclusive inclinação cima/baixo) ao empurrar para frente/trás
+            local direcaoFrente3D = (rotCF.LookVector * frenteInput) + (rightFlat * direitaInput)
+            if direcaoFrente3D.Magnitude > 1 then
+                direcaoFrente3D = direcaoFrente3D.Unit
             end
+            deslocamento = direcaoFrente3D
         end
 
         dronePosicao = (dronePosicao or camAtual.CFrame.Position) + (deslocamento * droneVelocidade * dt)
         camAtual.CameraType = Enum.CameraType.Scriptable
-        camAtual.CFrame = CFrame.lookAt(dronePosicao, dronePosicao + camAtual.CFrame.LookVector)
+        camAtual.CFrame = CFrame.new(dronePosicao) * rotCF
     end)
 end
 
@@ -260,6 +326,8 @@ UI.Toggle(Tabs.Player, {
         end
     end
 })
+
+
 
 --------------------------------------------------------------------------------
 -- ABA SERVIDOR
@@ -297,7 +365,7 @@ UI.Button(Tabs.Servidor, {
 
 UI.InfoBlock(Tabs.Servidor, {
     Title = "View Cam, TP, HeadSit",
-    Description = "Acoes no jogador selecionado",
+    Description = "Ações no jogador selecionado",
     Icon = "14095421789"
 })
 
@@ -315,7 +383,7 @@ UI.Button(Tabs.Servidor, {
 
 UI.Button(Tabs.Servidor, {
     Name = "Voltar Cam",
-    Description = "Volta a camera para voce",
+    Description = "Volta a camera para você",
     Callback = function()
         if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
             Camera.CameraSubject = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
@@ -366,13 +434,13 @@ end
 
 UI.Button(Tabs.Servidor, {
     Name = "HeadSit",
-    Description = "Prende seu personagem na cabeca do usuario selecionado",
+    Description = "Se prende na cabeca do player selecionado",
     Callback = function()
         pararHeadSit()
 
         local alvo = Players:FindFirstChild(alvoServidorSelecionado)
         if not alvo or alvo == LocalPlayer then
-            Notify("Servidor", "Selecione outro jogador valido.", 2)
+            Notify("Servidor", "Selecione um jogador valido.", 2)
             return
         end
 
@@ -383,7 +451,7 @@ UI.Button(Tabs.Servidor, {
         local meuHum = meuChar and meuChar:FindFirstChildOfClass("Humanoid")
 
         if not (alvoHead and meuHrp and meuHum) then
-            Notify("Aviso", "Personagem nao encontrado. Atualize a lista.", 2)
+            Notify("Aviso", "Personagem não carregado. Atualize a lista.", 2)
             return
         end
 
@@ -514,8 +582,8 @@ UI.Button(Tabs.Servidor, {
 })
 
 UI.InfoBlock(Tabs.Servidor, {
-    Title = "Posicao",
-    Description = "Salvar posicao, teleportar, remover (auto-save)",
+    Title = "Posição",
+    Description = "Salvar posição, teleportar, remover (auto-save)",
     Icon = "14095421789"
 })
 
@@ -701,7 +769,7 @@ refreshWaypoints()
 
 UI.Button(Tabs.Servidor, {
     Name = "Salvar",
-    Description = "Salva a posicao atual com um nome",
+    Description = "Salva a posição atual com um nome",
     Callback = function()
         if not (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")) then
             Notify("Waypoint", "Personagem nao encontrado!", 2)
@@ -849,7 +917,7 @@ UI.Button(Tabs.Servidor, {
 --------------------------------------------------------------------------------
 UI.InfoBlock(Tabs.Carros, {
     Title = "Velocidade e Arrancada",
-    Description = "Controle por slider com ligar/desligar no assento do motorista",
+    Description = "Controle velocidade do veículo",
     Icon = "82734412385826"
 })
 
@@ -983,7 +1051,7 @@ UI.InfoBlock(Tabs.Carros, {
 
 UI.Button(Tabs.Carros, {
     Name = "Bring All Vehicles",
-    Description = "Puxa os veiculos disponiveis para a sua frente",
+    Description = "Puxa os veiculos do servidor",
     Callback = function()
         local char = LocalPlayer.Character
         local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -1040,7 +1108,7 @@ UI.Button(Tabs.Carros, {
 --------------------------------------------------------------------------------
 UI.Paragraph(Tabs.Casas, {
     Title = "Aviso do RD4X!",
-    Content = "Aguarde atualizacoes, em breve estara disponivel!",
+    Content = "Em Breve",
     Icon = "18923169586",
     Height = 55
 })
