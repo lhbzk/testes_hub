@@ -104,6 +104,72 @@ UI.Slider(Tabs.Player, {
     end
 })
 
+local sliderSpeed = UI.Slider(Tabs.Player, {
+    Name = "Speed",
+    Min = 16,
+    Max = 200,
+    CurrentValue = valorSpeedInput,
+    Suffix = "",
+    Callback = function(v)
+        valorSpeedInput = tonumber(v) or 16
+        pcall(function()
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = valorSpeedInput
+            end
+        end)
+    end
+})
+
+local sliderJump = UI.Slider(Tabs.Player, {
+    Name = "Jump",
+    Min = 50,
+    Max = 250,
+    CurrentValue = valorJumpInput,
+    Suffix = "",
+    Callback = function(v)
+        valorJumpInput = tonumber(v) or 50
+        pcall(function()
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.JumpPower = valorJumpInput
+            end
+        end)
+    end
+})
+
+UI.Button(Tabs.Player, {
+    Name = "Reset Speed & Jump",
+    Description = "Volta velocidade para 16 e pulo para 50",
+    Callback = function()
+        valorSpeedInput = 16
+        valorJumpInput = 50
+
+        if sliderSpeed and type(sliderSpeed.Set) == "function" then
+            sliderSpeed.Set(16)
+        end
+        if sliderJump and type(sliderJump.Set) == "function" then
+            sliderJump.Set(50)
+        end
+
+        pcall(function()
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = 16
+                hum.JumpPower = 50
+            end
+        end)
+
+        Notify("Player", "Speed (16) e Jump (50) resetados!", 2)
+    end
+})
+UI.Separator(Tabs.Player, {
+    Icon = "7992557371"
+})
+
 UI.Button(Tabs.Player, {
     Name = "Reset",
     Description = "Respawn",
@@ -113,6 +179,8 @@ UI.Button(Tabs.Player, {
         end
     end
 })
+
+UI.Separator(Tabs.Player)
 
 UI.InfoBlock(Tabs.Player, {
     Title = "Free Cam | Drone",
@@ -172,13 +240,13 @@ local function sairFreeCam()
             hrp.AssemblyLinearVelocity = Vector3.zero
             hrp.AssemblyAngularVelocity = Vector3.zero
         end
-            if hum then
-    hum.AutoRotate = (autoRotateAnterior ~= false)
-            end
 
         if hum then
             hum.PlatformStand = (platformStandAnterior == true)
         end
+        if hum then
+    hum.AutoRotate = (autoRotateAnterior ~= false)
+end
 
         Camera.CameraType = Enum.CameraType.Custom
         if hum then
@@ -219,7 +287,7 @@ local function entrarFreeCam()
         hum.PlatformStand = false
         hum.AutoRotate = false
     end)
-    end
+end
 
     local camInicial = Workspace.CurrentCamera or Camera
     dronePosicao = (hrp and (hrp.Position + Vector3.new(0, 4, 0))) or camInicial.CFrame.Position
