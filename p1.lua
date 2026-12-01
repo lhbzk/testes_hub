@@ -2483,49 +2483,12 @@ BotaoCopyLink.MouseButton1Click:Connect(function()
 end)
 
 local TituloInfo = Instance.new("TextLabel", infoContent)
-TituloInfo.Size = UDim2.new(1, -4, 0, 20)
-TituloInfo.BackgroundTransparency = 1
-TituloInfo.Text = "ⓘ  Info"
-TituloInfo.TextColor3 = COR_TEXTO
-TituloInfo.TextSize = 13
-TituloInfo.Font = Enum.Font.GothamBold
-TituloInfo.TextXAlignment = Enum.TextXAlignment.Left
+UI.InfoBlock(Tabs.Principal, {
+    Title = "Rd4X Info",
+    Description = "VERSÃO BETA. Você pode encontrar bugs.",
+    Icon = "10941503192"
+})
 
-local CardHexagon = Instance.new("Frame", infoContent)
-CardHexagon.Size = UDim2.new(1, -4, 0, 58)
-CardHexagon.BackgroundColor3 = COR_SECUNDARIA
-CardHexagon.BackgroundTransparency = TRANSP_CARDS
-CardHexagon.BorderSizePixel = 0
-CardHexagon.ZIndex = 6
-Instance.new("UICorner", CardHexagon).CornerRadius = UDim.new(0, 6)
-
-local padCH = Instance.new("UIPadding", CardHexagon)
-padCH.PaddingTop = UDim.new(0, 6)
-padCH.PaddingLeft = UDim.new(0, 8)
-padCH.PaddingRight = UDim.new(0, 8)
-
-local TitleHex = Instance.new("TextLabel", CardHexagon)
-TitleHex.Size = UDim2.new(1, -10, 0, 16)
-TitleHex.BackgroundTransparency = 1
-TitleHex.Text = "Rd4X Hub Info"
-TitleHex.TextColor3 = COR_TEXTO
-TitleHex.TextSize = 11
-TitleHex.Font = Enum.Font.GothamBold
-TitleHex.TextXAlignment = Enum.TextXAlignment.Left
-TitleHex.ZIndex = 7
-
-local DescHex = Instance.new("TextLabel", CardHexagon)
-DescHex.Size = UDim2.new(1, -10, 0, 32)
-DescHex.Position = UDim2.new(0, 0, 0, 18)
-DescHex.BackgroundTransparency = 1
-DescHex.Text = "O script está na versão de TESTE. Você pode encontrar bugs."
-DescHex.TextColor3 = COR_TEXTO_CINZA
-DescHex.TextSize = 9
-DescHex.Font = Enum.Font.Gotham
-DescHex.TextXAlignment = Enum.TextXAlignment.Left
-DescHex.TextYAlignment = Enum.TextYAlignment.Top
-DescHex.TextWrapped = true
-DescHex.ZIndex = 7
 
 local CardRelease = Instance.new("Frame", infoContent)
 CardRelease.Size = UDim2.new(1, -4, 0, 118)
