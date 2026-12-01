@@ -2706,7 +2706,6 @@ UI.InfoBlock(Tabs.Principal, {
     Description = "VERSÃO BETA. Você pode encontrar bugs.",
     Icon = "10941503192"
 })
-UI.Separator(Tabs.Principal)
 
 local CardRelease = Instance.new("Frame", infoContent)
 CardRelease.Size = UDim2.new(1, -4, 0, 118)
@@ -2873,4 +2872,3 @@ task.spawn(function()
         end
     end)
 end)
-UI.Separator(Tabs.Principal)
