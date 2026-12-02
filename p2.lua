@@ -25,7 +25,9 @@ local COR_BORDA        = _G.RD4X_COR_BORDA
 -- ==========================================================
 -- ABA TELEPORTES
 -- ==========================================================
-UI.Separator(Tabs.Teleportes)
+UI.Separator(Tabs.Teleportes, {
+    Icon = "6723742959"
+})
 UI.InfoBlock(Tabs.Teleportes, {
     Title = "Teleportes",
     Description = "Teleporta para locais do Servidor",
@@ -60,7 +62,9 @@ UI.Button(Tabs.Teleportes, { Name = "Energia", Description = "Teleporta para a U
 --------------------------------------------------------------------------------
 -- ABA PLAYER
 --------------------------------------------------------------------------------
-UI.Separator(Tabs.Player)
+UI.Separator(Tabs.Player, {
+    Icon = "7992557371"
+})
 UI.InfoBlock(Tabs.Player, {
     Title = "Speed | Jump",
     Description = "Velocidade e Pulo do seu personagem",
@@ -129,9 +133,8 @@ UI.Button(Tabs.Player, {
         Notify("Player", "Speed (16) e Jump (50) resetados!", 2)
     end
 })
-UI.Separator(Tabs.Player, {
-    Icon = "7992557371"
-})
+
+UI.Separator(Tabs.Player)
 
 UI.Button(Tabs.Player, {
     Name = "Reset",
@@ -208,8 +211,8 @@ local function sairFreeCam()
             hum.PlatformStand = (platformStandAnterior == true)
         end
         if hum then
-    hum.AutoRotate = (autoRotateAnterior ~= false)
-end
+            hum.AutoRotate = (autoRotateAnterior ~= false)
+        end
 
         Camera.CameraType = Enum.CameraType.Custom
         if hum then
@@ -223,6 +226,7 @@ end
     dronePosicao = nil
     autoRotateAnterior = nil
 end
+
 local function entrarFreeCam()
     if freeCamAtivo then return end
     freeCamAtivo = true
@@ -246,11 +250,11 @@ local function entrarFreeCam()
     end
 
     if hum then
-    pcall(function()
-        hum.PlatformStand = false
-        hum.AutoRotate = false
-    end)
-end
+        pcall(function()
+            hum.PlatformStand = false
+            hum.AutoRotate = false
+        end)
+    end
 
     local camInicial = Workspace.CurrentCamera or Camera
     dronePosicao = (hrp and (hrp.Position + Vector3.new(0, 4, 0))) or camInicial.CFrame.Position
@@ -273,7 +277,6 @@ end
         camInicial.CFrame = CFrame.new(dronePosicao) * rotacaoDroneCFrame()
     end)
 
-    -- NOVO: registra o início do toque
     freeCamInputBeganConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
         if not freeCamAtivo then return end
 
@@ -448,6 +451,7 @@ UI.Button(Tabs.Servidor, {
         dropdownServidorList:Refresh(listaJogadoresServidor)
     end
 })
+
 UI.Separator(Tabs.Servidor)
 
 UI.InfoBlock(Tabs.Servidor, {
@@ -578,6 +582,7 @@ UI.Button(Tabs.Servidor, {
         pararHeadSit()
     end
 })
+
 UI.Separator(Tabs.Servidor)
 
 UI.Button(Tabs.Principal, {
@@ -587,6 +592,7 @@ UI.Button(Tabs.Principal, {
         LocalPlayer:Kick("Disconnected by Rd4X.")
     end
 })
+
 UI.Separator(Tabs.Servidor)
 
 local function abrirMenuTpRapido()
@@ -669,6 +675,7 @@ UI.Button(Tabs.Servidor, {
     Description = "Teleportar para um jogador",
     Callback = abrirMenuTpRapido
 })
+
 UI.Separator(Tabs.Servidor)
 
 UI.InfoBlock(Tabs.Servidor, {
@@ -877,7 +884,7 @@ UI.Button(Tabs.Servidor, {
         menu.Name = "RD4X_SalvarWaypointMenu"
         menu.Size = UDim2.new(0, 272, 0, 182)
         menu.Position = UDim2.new(0.5, -136, 0.5, -91)
-        menu.BackgroundColor3 = COR_SECUNDARIA          -- ✅ tema
+        menu.BackgroundColor3 = COR_SECUNDARIA
         menu.BackgroundTransparency = 0
         menu.BorderSizePixel = 0
         menu.ZIndex = 2500
@@ -893,7 +900,7 @@ UI.Button(Tabs.Servidor, {
         titulo.Position = UDim2.new(0, 12, 0, 10)
         titulo.BackgroundTransparency = 1
         titulo.Text = "Nome do waypoint"
-        titulo.TextColor3 = COR_TEXTO                    -- ✅
+        titulo.TextColor3 = COR_TEXTO
         titulo.TextSize = 13
         titulo.Font = Enum.Font.GothamBold
         titulo.TextXAlignment = Enum.TextXAlignment.Left
@@ -920,13 +927,13 @@ UI.Button(Tabs.Servidor, {
         local input = Instance.new("TextBox", menu)
         input.Size = UDim2.new(1, -24, 0, 34)
         input.Position = UDim2.new(0, 12, 0, 44)
-        input.BackgroundColor3 = COR_FUNDO               -- ✅
+        input.BackgroundColor3 = COR_FUNDO
         input.BackgroundTransparency = 0
         input.BorderSizePixel = 0
         input.Text = ""
         input.PlaceholderText = "Ex: Minha Casa"
-        input.PlaceholderColor3 = COR_TEXTO_CINZA        -- ✅
-        input.TextColor3 = COR_TEXTO                     -- ✅
+        input.PlaceholderColor3 = COR_TEXTO_CINZA
+        input.TextColor3 = COR_TEXTO
         input.TextSize = 12
         input.Font = Enum.Font.Gotham
         input.ClearTextOnFocus = false
@@ -935,7 +942,7 @@ UI.Button(Tabs.Servidor, {
         Instance.new("UIPadding", input).PaddingLeft = UDim.new(0, 8)
 
         local inputStroke = Instance.new("UIStroke", input)
-        inputStroke.Color = COR_BORDA                    -- ✅
+        inputStroke.Color = COR_BORDA
         inputStroke.Thickness = 1
 
         local btnSalvar = Instance.new("TextButton", menu)
@@ -955,11 +962,11 @@ UI.Button(Tabs.Servidor, {
         local btnCancelar = Instance.new("TextButton", menu)
         btnCancelar.Size = UDim2.new(1, -24, 0, 30)
         btnCancelar.Position = UDim2.new(0, 12, 0, 130)
-        btnCancelar.BackgroundColor3 = COR_FUNDO         -- ✅
+        btnCancelar.BackgroundColor3 = COR_FUNDO
         btnCancelar.BackgroundTransparency = 0
         btnCancelar.BorderSizePixel = 0
         btnCancelar.Text = "Cancelar"
-        btnCancelar.TextColor3 = COR_TEXTO               -- ✅
+        btnCancelar.TextColor3 = COR_TEXTO
         btnCancelar.TextSize = 11
         btnCancelar.Font = Enum.Font.GothamBold
         btnCancelar.AutoButtonColor = true
@@ -967,7 +974,7 @@ UI.Button(Tabs.Servidor, {
         Instance.new("UICorner", btnCancelar).CornerRadius = UDim.new(0, 6)
 
         local cancelStroke = Instance.new("UIStroke", btnCancelar)
-        cancelStroke.Color = COR_BORDA                   -- ✅
+        cancelStroke.Color = COR_BORDA
         cancelStroke.Thickness = 1
 
         btnCancelar.MouseButton1Click:Connect(function()
@@ -1005,7 +1012,9 @@ UI.Button(Tabs.Servidor, {
 --------------------------------------------------------------------------------
 -- ABA CARROS
 --------------------------------------------------------------------------------
-UI.Separator(Tabs.Carros)
+UI.Separator(Tabs.Carros, {
+    Icon = "82734412385826"
+})
 UI.InfoBlock(Tabs.Carros, {
     Title = "Velocidade e Arrancada",
     Description = "Controle velocidade do veículo",
@@ -1134,6 +1143,8 @@ UI.Toggle(Tabs.Carros, {
     end
 })
 
+UI.Separator(Tabs.Carros)
+
 UI.InfoBlock(Tabs.Carros, {
     Title = "Bring carros",
     Description = "Puxar veiculos disponiveis",
@@ -1197,7 +1208,9 @@ UI.Button(Tabs.Carros, {
 --------------------------------------------------------------------------------
 -- ABA CASAS (aviso)
 --------------------------------------------------------------------------------
-UI.Separator(Tabs.Casas)
+UI.Separator(Tabs.Casas, {
+    Icon = "18923169586"
+})
 UI.Paragraph(Tabs.Casas, {
     Title = "Aviso do RD4X!",
     Content = "Em Breve",
@@ -1208,7 +1221,9 @@ UI.Paragraph(Tabs.Casas, {
 --------------------------------------------------------------------------------
 -- CONTROLES DA ABA RGB
 --------------------------------------------------------------------------------
-UI.Separator(Tabs.Rgb)
+UI.Separator(Tabs.Rgb, {
+    Icon = "107865760439298"
+})
 _G.RD4X_RGB = _G.RD4X_RGB or {
     Ativo = true,
     Alvo = "Nome e Bio",
@@ -1271,7 +1286,6 @@ local function iniciarLoopRGB()
     task.spawn(function()
         local ciclo = 0
 
-        -- 🔑 Espera ativamente pelo remote (até 30s)
         local rpColor
         local tentativas = 0
         repeat
@@ -1293,7 +1307,6 @@ local function iniciarLoopRGB()
 
             local cfg = _G.RD4X_RGB
 
-            -- Revalida remote (pode ter sumido após respawn)
             if not rpColor.Parent then
                 local RE = ReplicatedStorage:FindFirstChild("RE")
                 rpColor = RE and RE:FindFirstChild("1RPNam1eColo1r")
