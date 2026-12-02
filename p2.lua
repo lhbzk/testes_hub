@@ -25,6 +25,20 @@ local COR_BORDA        = _G.RD4X_COR_BORDA
 local valorSpeedInput = tonumber(valorSpeedInput) or 16
 local valorJumpInput = tonumber(valorJumpInput) or 50
 
+local function pedirConfirmacao(opts, acao)
+    if UI and type(UI.Confirm) == "function" then
+        UI.Confirm({
+            Title = opts.Title,
+            Content = opts.Content,
+            ConfirmText = opts.ConfirmText or "Confirmar",
+            CancelText = opts.CancelText or "Cancelar",
+            Callback = acao
+        })
+    else
+        pcall(acao)
+    end
+end
+
 -- ==========================================================
 -- ABA TELEPORTES
 -- ==========================================================
@@ -143,9 +157,16 @@ UI.Button(Tabs.Player, {
     Name = "Reset",
     Description = "Respawn",
     Callback = function()
-        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
-            LocalPlayer.Character.Humanoid.Health = 0
-        end
+        pedirConfirmacao({
+            Title = "Resetar Personagem",
+            Content = "Deseja mesmo dar respawn no seu personagem?",
+            ConfirmText = "Resetar",
+            CancelText = "Cancelar"
+        }, function()
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+                LocalPlayer.Character.Humanoid.Health = 0
+            end
+        end)
     end
 })
 
@@ -592,7 +613,14 @@ UI.Button(Tabs.Principal, {
     Name = "Disconnect",
     Description = "Desconecta do servidor atual",
     Callback = function()
-        LocalPlayer:Kick("Disconnected by Rd4X.")
+        pedirConfirmacao({
+            Title = "Desconectar",
+            Content = "Deseja realmente sair do servidor atual?",
+            ConfirmText = "Desconectar",
+            CancelText = "Cancelar"
+        }, function()
+            LocalPlayer:Kick("Disconnected by Rd4X.")
+        end)
     end
 })
 
@@ -1005,10 +1033,17 @@ UI.Button(Tabs.Servidor, {
     Name = "Limpar todos",
     Description = "Apaga todos os waypoints salvos",
     Callback = function()
-        waypoints = {}
-        saveWaypoints(waypoints)
-        refreshWaypoints()
-        Notify("Waypoint", "Todos removidos!", 2)
+        pedirConfirmacao({
+            Title = "Limpar Waypoints",
+            Content = "Tem certeza que deseja apagar todos os waypoints salvos?",
+            ConfirmText = "Limpar tudo",
+            CancelText = "Cancelar"
+        }, function()
+            waypoints = {}
+            saveWaypoints(waypoints)
+            refreshWaypoints()
+            Notify("Waypoint", "Todos removidos!", 2)
+        end)
     end
 })
 
