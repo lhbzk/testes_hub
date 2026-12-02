@@ -581,7 +581,8 @@ MainFrame.Visible = false
 _G.RD4X_MainFrame = MainFrame
 local cMain = Instance.new("UICorner", MainFrame)
 cMain.CornerRadius = UDim.new(0, 10)
--- TELA DE CARREGAMENTO | RD4X (fundo animado + música)
+
+-- TELA DE CARREGAMENTO | RD4X minimalista
 local player = Players.LocalPlayer
 
 pcall(function()
@@ -607,14 +608,10 @@ local function create(class, props, parentObject)
     return obj
 end
 
-local function tween(obj, tempo, props, estilo, direcao)
+local function tween(obj, tempo, props)
     local t = TweenService:Create(
         obj,
-        TweenInfo.new(
-            tempo,
-            estilo or Enum.EasingStyle.Quad,
-            direcao or Enum.EasingDirection.Out
-        ),
+        TweenInfo.new(tempo, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
         props
     )
     t:Play()
@@ -628,121 +625,18 @@ local TEXTO = Color3.fromRGB(238, 236, 239)
 local CINZA = Color3.fromRGB(151, 148, 157)
 local VINHO = Color3.fromRGB(126, 42, 61)
 
--- Música de fundo do loading (troque o ID se quiser outra música)
-local MUSICA_LOADING_ID = "rbxassetid://109519762519301"
-local musicaLoading = nil
-
-local function pararMusicaLoading()
-    if musicaLoading and musicaLoading.Parent then
-        local somRef = musicaLoading
-        musicaLoading = nil
-        pcall(function()
-            tween(somRef, 0.35, {Volume = 0}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-            task.delay(0.4, function()
-                if somRef and somRef.Parent then
-                    somRef:Stop()
-                    somRef:Destroy()
-                end
-            end)
-        end)
-    end
-end
-
-if _G.RD4X_SomAtivo ~= false then
-    pcall(function()
-        local s = Instance.new("Sound")
-        s.Name = "RD4X_LoadingMusic"
-        s.SoundId = MUSICA_LOADING_ID
-        s.Volume = 0
-        s.Looped = true
-        s.Parent = SoundService
-        musicaLoading = s
-        s:Play()
-        tween(s, 0.8, {Volume = 0.25}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-    end)
-end
-
-gui.Destroying:Connect(pararMusicaLoading)
-
 local bg = create("Frame", {
     Size = UDim2.fromScale(1, 1),
     BackgroundColor3 = FUNDO,
-    BorderSizePixel = 0,
-    ClipsDescendants = true
+    BorderSizePixel = 0
 }, gui)
 
--- Fundo animado: faixas/ondas suaves cruzando a tela + pulso ambiente no centro
-local fundoAnimadoAtivo = true
-
-local glowCentro = create("Frame", {
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(360, 360),
-    BackgroundColor3 = VINHO,
-    BackgroundTransparency = 0.92,
-    BorderSizePixel = 0,
-    ZIndex = 1
-}, bg)
-create("UICorner", {CornerRadius = UDim.new(1, 0)}, glowCentro)
-
-task.spawn(function()
-    while fundoAnimadoAtivo and gui.Parent do
-        tween(glowCentro, 1.8, {
-            Size = UDim2.fromOffset(440, 440),
-            BackgroundTransparency = 0.88
-        }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-        task.wait(1.8)
-        if not fundoAnimadoAtivo or not gui.Parent then break end
-        tween(glowCentro, 1.8, {
-            Size = UDim2.fromOffset(340, 340),
-            BackgroundTransparency = 0.94
-        }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-        task.wait(1.8)
-    end
-end)
-
--- Linhas horizontais animadas deslizando no fundo
-local linhasConfig = {
-    { y = 0.16, h = 2,  vel = 7.5, transp = 0.78, cor = VINHO },
-    { y = 0.30, h = 1,  vel = 10.0, transp = 0.86, cor = BORDA },
-    { y = 0.52, h = 2,  vel = 6.5, transp = 0.80, cor = VINHO },
-    { y = 0.72, h = 1,  vel = 9.0, transp = 0.86, cor = BORDA },
-    { y = 0.86, h = 2,  vel = 8.0, transp = 0.78, cor = VINHO }
-}
-
-for _, cfg in ipairs(linhasConfig) do
-    task.spawn(function()
-        while fundoAnimadoAtivo and gui.Parent do
-            local faixa = create("Frame", {
-                Size = UDim2.new(0.32, 0, 0, cfg.h),
-                Position = UDim2.new(-0.35, 0, cfg.y, 0),
-                BackgroundColor3 = cfg.cor,
-                BackgroundTransparency = cfg.transp,
-                BorderSizePixel = 0,
-                ZIndex = 1
-            }, bg)
-            create("UICorner", {CornerRadius = UDim.new(1, 0)}, faixa)
-
-            local tw = tween(faixa, cfg.vel, {
-                Position = UDim2.new(1.1, 0, cfg.y, 0)
-            }, Enum.EasingStyle.Linear)
-
-            tw.Completed:Wait()
-            if faixa and faixa.Parent then
-                faixa:Destroy()
-            end
-        end
-    end)
-end
-
--- Card original intacto
 local content = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.48),
     Size = UDim2.fromOffset(350, 290),
     BackgroundColor3 = CARD,
-    BorderSizePixel = 0,
-    ZIndex = 2
+    BorderSizePixel = 0
 }, bg)
 create("UICorner", {CornerRadius = UDim.new(0, 14)}, content)
 create("UIStroke", {
@@ -757,8 +651,7 @@ local logo = create("ImageLabel", {
     Size = UDim2.fromOffset(58, 58),
     BackgroundTransparency = 1,
     Image = "rbxassetid://109276734890323",
-    ScaleType = Enum.ScaleType.Crop,
-    ZIndex = 3
+    ScaleType = Enum.ScaleType.Crop
 }, content)
 create("UICorner", {CornerRadius = UDim.new(1, 0)}, logo)
 
@@ -770,8 +663,7 @@ create("TextLabel", {
     TextColor3 = TEXTO,
     TextSize = 19,
     Font = Enum.Font.GothamBold,
-    TextXAlignment = Enum.TextXAlignment.Center,
-    ZIndex = 3
+    TextXAlignment = Enum.TextXAlignment.Center
 }, content)
 
 create("TextLabel", {
@@ -782,8 +674,7 @@ create("TextLabel", {
     TextColor3 = CINZA,
     TextSize = 10,
     Font = Enum.Font.GothamMedium,
-    TextXAlignment = Enum.TextXAlignment.Center,
-    ZIndex = 3
+    TextXAlignment = Enum.TextXAlignment.Center
 }, content)
 
 local status = create("TextLabel", {
@@ -794,8 +685,7 @@ local status = create("TextLabel", {
     TextColor3 = CINZA,
     TextSize = 11,
     Font = Enum.Font.Gotham,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    ZIndex = 3
+    TextXAlignment = Enum.TextXAlignment.Left
 }, content)
 
 local percentage = create("TextLabel", {
@@ -807,24 +697,21 @@ local percentage = create("TextLabel", {
     TextColor3 = TEXTO,
     TextSize = 10,
     Font = Enum.Font.GothamSemibold,
-    TextXAlignment = Enum.TextXAlignment.Right,
-    ZIndex = 3
+    TextXAlignment = Enum.TextXAlignment.Right
 }, content)
 
 local barBackground = create("Frame", {
     Position = UDim2.new(0, 25, 0, 203),
     Size = UDim2.new(1, -50, 0, 4),
     BackgroundColor3 = BORDA,
-    BorderSizePixel = 0,
-    ZIndex = 3
+    BorderSizePixel = 0
 }, content)
 create("UICorner", {CornerRadius = UDim.new(1, 0)}, barBackground)
 
 local bar = create("Frame", {
     Size = UDim2.fromScale(0, 1),
     BackgroundColor3 = VINHO,
-    BorderSizePixel = 0,
-    ZIndex = 4
+    BorderSizePixel = 0
 }, barBackground)
 create("UICorner", {CornerRadius = UDim.new(1, 0)}, bar)
 
@@ -837,8 +724,7 @@ create("TextLabel", {
     TextColor3 = Color3.fromRGB(103, 100, 108),
     TextSize = 9,
     Font = Enum.Font.GothamBold,
-    TextXAlignment = Enum.TextXAlignment.Center,
-    ZIndex = 3
+    TextXAlignment = Enum.TextXAlignment.Center
 }, content)
 
 bg.BackgroundTransparency = 1
@@ -895,8 +781,7 @@ local enter = create("TextButton", {
     TextColor3 = TEXTO,
     TextSize = 11,
     Font = Enum.Font.GothamSemibold,
-    AutoButtonColor = false,
-    ZIndex = 4
+    AutoButtonColor = false
 }, content)
 create("UICorner", {CornerRadius = UDim.new(0, 7)}, enter)
 create("UIStroke", {
@@ -916,8 +801,6 @@ local abrindo = false
 enter.MouseButton1Click:Connect(function()
     if abrindo then return end
     abrindo = true
-    fundoAnimadoAtivo = false
-    pararMusicaLoading()
 
     tween(content, 0.22, {
         BackgroundTransparency = 1,
@@ -939,7 +822,6 @@ enter.MouseButton1Click:Connect(function()
         BackgroundTransparency = TRANSP_FUNDO
     })
 end)
-
 
 -- Bolhas
 local BolhasContainer = Instance.new("Frame", MainFrame)
@@ -2801,31 +2683,40 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
                 return
             end
 
-            local payload = {
-                userId = LocalPlayer.UserId,
-                id = tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999)),
-                title = tituloGlobalInput,
-                message = textoLimpo,
-                duration = duracaoGlobalInput
-            }
+            local confirmFn = (_G.RD4X_UI and _G.RD4X_UI.Confirm) or UI.Confirm
+            confirmFn({
+                Title = "Enviar Mensagem Global",
+                Content = "Deseja exibir esta mensagem na tela de todos os usuários agora?",
+                ConfirmText = "Enviar",
+                CancelText = "Cancelar",
+                Callback = function()
+                    local payload = {
+                        userId = LocalPlayer.UserId,
+                        id = tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999)),
+                        title = tituloGlobalInput,
+                        message = textoLimpo,
+                        duration = duracaoGlobalInput
+                    }
 
-            local ok, _, status = fazerHttpGlobal({
-                Url = GLOBAL_MSG_ENDPOINT,
-                Method = "POST",
-                Headers = {
-                    ["Content-Type"] = "application/json"
-                },
-                Body = HttpService:JSONEncode(payload)
+                    local ok, _, status = fazerHttpGlobal({
+                        Url = GLOBAL_MSG_ENDPOINT,
+                        Method = "POST",
+                        Headers = {
+                            ["Content-Type"] = "application/json"
+                        },
+                        Body = HttpService:JSONEncode(payload)
+                    })
+
+                    if ok and (not status or (status >= 200 and status < 300)) then
+                        _G.RD4X_PrimeiroCheckGlobal = true
+                        _G.RD4X_UltimoAvisoId = payload.id
+                        mostrarTelaAvisoGlobal(payload.title, payload.message, payload.duration)
+                        Notify("Creator", "Aviso global publicado com sucesso!", 2)
+                    else
+                        Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
+                    end
+                end
             })
-
-            if ok and (not status or (status >= 200 and status < 300)) then
-                _G.RD4X_PrimeiroCheckGlobal = true
-                _G.RD4X_UltimoAvisoId = payload.id
-                mostrarTelaAvisoGlobal(payload.title, payload.message, payload.duration)
-                Notify("Creator", "Aviso global publicado com sucesso!", 2)
-            else
-                Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
-            end
         end
     })
 
@@ -2839,41 +2730,50 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
                 return
             end
 
-            local agoraUnix = os.time()
-            local durSec = tonumber(duracaoGlobalInput) or 6
-            local lockSec = BLOQUEIO_LAUNCHER_PADRAO
+            local confirmFn = (_G.RD4X_UI and _G.RD4X_UI.Confirm) or UI.Confirm
+            confirmFn({
+                Title = "Contagem de Update",
+                Content = "Isso vai abrir o Launcher e bloquear o Brookhaven por 15s para todos ao zerar. Continuar?",
+                ConfirmText = "Confirmar",
+                CancelText = "Cancelar",
+                Callback = function()
+                    local agoraUnix = os.time()
+                    local durSec = tonumber(duracaoGlobalInput) or 6
+                    local lockSec = BLOQUEIO_LAUNCHER_PADRAO
 
-            local payload = {
-                userId = LocalPlayer.UserId,
-                id = "CD_UPDATE_" .. tostring(agoraUnix) .. "_" .. tostring(math.random(1000, 9999)),
-                title = tituloGlobalInput,
-                message = textoLimpo,
-                duration = durSec,
-                lockDuration = lockSec,
-                createdAtUnix = agoraUnix,
-                untilUnix = agoraUnix + durSec + lockSec
-            }
+                    local payload = {
+                        userId = LocalPlayer.UserId,
+                        id = "CD_UPDATE_" .. tostring(agoraUnix) .. "_" .. tostring(math.random(1000, 9999)),
+                        title = tituloGlobalInput,
+                        message = textoLimpo,
+                        duration = durSec,
+                        lockDuration = lockSec,
+                        createdAtUnix = agoraUnix,
+                        untilUnix = agoraUnix + durSec + lockSec
+                    }
 
-            local ok, _, status = fazerHttpGlobal({
-                Url = GLOBAL_MSG_ENDPOINT,
-                Method = "POST",
-                Headers = {
-                    ["Content-Type"] = "application/json"
-                },
-                Body = HttpService:JSONEncode(payload)
+                    local ok, _, status = fazerHttpGlobal({
+                        Url = GLOBAL_MSG_ENDPOINT,
+                        Method = "POST",
+                        Headers = {
+                            ["Content-Type"] = "application/json"
+                        },
+                        Body = HttpService:JSONEncode(payload)
+                    })
+
+                    if ok and (not status or (status >= 200 and status < 300)) then
+                        _G.RD4X_PrimeiroCheckGlobal = true
+                        _G.RD4X_UltimoAvisoId = payload.id
+                        sincronizarBloqueioGlobal(nil, payload.untilUnix)
+                        _G.RD4X_NotifyCountdown(payload.title, payload.message, payload.duration, function()
+                            abrirLauncherComBloqueioBrookhaven(lockSec)
+                        end)
+                        Notify("Creator", "Contagem e bloqueio global enviados!", 2)
+                    else
+                        Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
+                    end
+                end
             })
-
-            if ok and (not status or (status >= 200 and status < 300)) then
-                _G.RD4X_PrimeiroCheckGlobal = true
-                _G.RD4X_UltimoAvisoId = payload.id
-                sincronizarBloqueioGlobal(nil, payload.untilUnix)
-                _G.RD4X_NotifyCountdown(payload.title, payload.message, payload.duration, function()
-                    abrirLauncherComBloqueioBrookhaven(lockSec)
-                end)
-                Notify("Creator", "Contagem e bloqueio global enviados!", 2)
-            else
-                Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
-            end
         end
     })
 end
@@ -3089,7 +2989,16 @@ ReconectarArrow.ZIndex = 7
 BotaoReconectar.MouseEnter:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 46)}):Play() end)
 BotaoReconectar.MouseLeave:Connect(function() TweenService:Create(BotaoReconectar, TweenInfo.new(0.15), {BackgroundColor3 = COR_SECUNDARIA}):Play() end)
 BotaoReconectar.MouseButton1Click:Connect(function()
-    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+    local confirmFn = (_G.RD4X_UI and _G.RD4X_UI.Confirm) or UI.Confirm
+    confirmFn({
+        Title = "Reconectar",
+        Content = "Deseja reconectar ao servidor atual?",
+        ConfirmText = "Reconectar",
+        CancelText = "Cancelar",
+        Callback = function()
+            TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+        end
+    })
 end)
 
 task.spawn(function()
