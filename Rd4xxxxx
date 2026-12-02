@@ -7,9 +7,9 @@ local function loadPart(url)
     end
 end
 
--- Carregando as 4 partes em ordem
+-- Carregando as partes em ordem
 loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/p1.5.lua")
 loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/p1.lua")
 loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/p2.lua")
 loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/p3.lua")
-loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/p4.lua"
+loadPart("https://raw.githubusercontent.com/lhbzk/testes_hub/refs/heads/main/p4.lua")
