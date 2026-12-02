@@ -416,8 +416,8 @@ local TabButtons = {}
 _G.RD4X_NotifAtivas       = true
 _G.RD4X_SomAtivo          = true
 _G.RD4X_Loading_Completo  = false
-_G.RD4X_BolhasAtivas      = true
-_G.RD4X_BordaPulsando     = true
+_G.RD4X_BolhasAtivas      = false
+_G.RD4X_BordaPulsando     = false
 
 local COR_FUNDO      = Color3.fromRGB(13, 13, 17)
 local COR_SIDEBAR    = Color3.fromRGB(18, 18, 22)
