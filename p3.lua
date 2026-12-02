@@ -17,10 +17,14 @@ local function atualizarToolRemote()
     PlayerToolEvent = RE and RE:FindFirstChild("PlayerToolEvent")
 end
 atualizarToolRemote()
+
+UI.Separator(Tabs.Musicas, {
+    Icon = "105472378838470"
+})
 UI.InfoBlock(Tabs.Musicas, {
-Title = "Ids Músicas",
-Description = "Ids d músicas",
-Icon = "105472378838470"
+    Title = "Ids Músicas",
+    Description = "Ids d músicas",
+    Icon = "105472378838470"
 })
 local idMusicaCustom = ""
 UI.Input(Tabs.Musicas, { Name = "Ids De Áudios", CurrentValue = "", PlaceholderText = "Ex: 9048375035", Callback = function(t) idMusicaCustom = t end })
@@ -34,6 +38,8 @@ UI.Button(Tabs.Musicas, {
         end
     end
 })
+
+UI.Separator(Tabs.Musicas)
 
 local LISTA_FUNK = {
     ["piranha"]               = "103811087853875",
@@ -124,6 +130,9 @@ local function obterListaJogadoresTroll()
     return lista
 end
 
+UI.Separator(Tabs.Troll, {
+    Icon = "14436167217"
+})
 UI.InfoBlock(Tabs.Troll, {
     Title = "Bus Kill (void)",
     Description = "Mata o alvo jogando ele no void",
@@ -349,10 +358,12 @@ local function obterListaProp()
     if #lista == 0 then table.insert(lista, LocalPlayer.Name) end
     return lista
 end
+
+UI.Separator(Tabs.Troll)
 UI.InfoBlock(Tabs.Troll, {
-Title = "Prop Kill | Bring",
-Description = "Mata ou traz o alvo selecionado até vc.",
-Icon = "14436167217"
+    Title = "Prop Kill | Bring",
+    Description = "Mata ou traz o alvo selecionado até vc.",
+    Icon = "14436167217"
 })
 local dropdownProp = UI.Dropdown(Tabs.Troll, {
     Name = "Alvo (Props)",
@@ -589,6 +600,9 @@ UI.Button(Tabs.Troll, {
 --------------------------------------------------------------------------------
 -- PAINEL DE PROPS (BANCADA / PRIVADA + KILL / BRING + ALL / PLAYER)
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Troll, {
+    Icon = "14436167217"
+})
 UI.InfoBlock(Tabs.Troll, {
     Title = "🚽🪑 Props Avançados (All / Player)",
     Description = "Escolha o prop, a função (Kill/Bring) e o modo (all ou player).",
@@ -596,13 +610,13 @@ UI.InfoBlock(Tabs.Troll, {
 })
 
 local CONFIG_PROPS_AVANCADO = {
-    Bancada = { nome = "FurnitureBleachers", categoria = "Furniture" }, --[span_2](start_span)[span_2](end_span)
+    Bancada = { nome = "FurnitureBleachers", categoria = "Furniture" },
     Privada = { nome = "Toilet", categoria = "Furniture" }
 }
 
 local equipamentoSelecionado = "Privada"
 local funcaoPropSelecionada    = "Bring All"
-local modoAlvoProp           = "all" -- "all" ou "player"
+local modoAlvoProp           = "all"
 local propAvancadoAtivo      = false
 
 local function selecionarEquipamentoProp(chave)
@@ -637,7 +651,7 @@ local function obterListaAlvosAvancado()
             end
         end
     else
-        local alvo = alvoPropSelecionado and Players:FindFirstChild(alvoPropSelecionado) --[span_3](start_span)[span_3](end_span)
+        local alvo = alvoPropSelecionado and Players:FindFirstChild(alvoPropSelecionado)
         if alvo and alvo ~= LocalPlayer and alvo.Character then
             local hum = alvo.Character:FindFirstChildOfClass("Humanoid")
             local hrp = alvo.Character:FindFirstChild("HumanoidRootPart")
@@ -655,17 +669,17 @@ local function criarPropParaJogador(alvo)
     local hrp = alvo.Character:FindFirstChild("HumanoidRootPart")
     if not hrp then return nil end
 
-    local antes = #encontrarMeusProps() --[span_4](start_span)[span_4](end_span)
-    spawnarProp(hrp.Position) --[span_5](start_span)[span_5](end_span)
+    local antes = #encontrarMeusProps()
+    spawnarProp(hrp.Position)
     task.wait(0.45)
 
-    local agora = encontrarMeusProps() --[span_6](start_span)[span_6](end_span)
+    local agora = encontrarMeusProps()
     local prop = agora[#agora]
     if not prop then
         local t0 = tick()
         while tick() - t0 < 4 and propAvancadoAtivo do
             task.wait(0.25)
-            agora = encontrarMeusProps() --[span_7](start_span)[span_7](end_span)
+            agora = encontrarMeusProps()
             if #agora > antes then
                 prop = agora[#agora]
                 break
@@ -682,20 +696,20 @@ local function aplicarAcaoEmAlvo(alvo, prop, acao)
     if not hum or not hrp or hum.Health <= 0 then return end
 
     local tInicio = tick()
-    while propAvancadoAtivo and prop.Parent and alvo.Parent and hum.Health > 0 and (tick() - tInicio < TEMPO_MAX_SIT) do --[span_8](start_span)[span_8](end_span)
+    while propAvancadoAtivo and prop.Parent and alvo.Parent and hum.Health > 0 and (tick() - tInicio < TEMPO_MAX_SIT) do
         local charAtual = alvo.Character
         local hrpAtual = charAtual and charAtual:FindFirstChild("HumanoidRootPart")
         local humAtual = charAtual and charAtual:FindFirstChildOfClass("Humanoid")
         if not hrpAtual or not humAtual or humAtual.Health <= 0 then break end
 
-        local t = tick() * PROP_MOVE_SPEED --[span_9](start_span)[span_9](end_span)
-        local offsetY = math.sin(t) * PROP_MOVE_RANGE --[span_10](start_span)[span_10](end_span)
-        moverProp(prop, CFrame.new(hrpAtual.Position + Vector3.new(0, offsetY, 0))) --[span_11](start_span)[span_11](end_span)
+        local t = tick() * PROP_MOVE_SPEED
+        local offsetY = math.sin(t) * PROP_MOVE_RANGE
+        moverProp(prop, CFrame.new(hrpAtual.Position + Vector3.new(0, offsetY, 0)))
 
         if humAtual.Sit then
             task.wait(0.1)
             if acao == "KILL" then
-                moverProp(prop, CFrame.new(hrpAtual.Position.X, PROP_KILL_Y, hrpAtual.Position.Z)) --[span_12](start_span)[span_12](end_span)
+                moverProp(prop, CFrame.new(hrpAtual.Position.X, PROP_KILL_Y, hrpAtual.Position.Z))
             elseif acao == "BRING" then
                 local meuHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
                 if meuHrp then
@@ -759,12 +773,12 @@ UI.Toggle(Tabs.Troll, {
     Callback = function(ativo)
         propAvancadoAtivo = ativo
         if not ativo then
-            deletarTodosProps() --[span_13](start_span)[span_13](end_span)
+            deletarTodosProps()
             Notify("Props", "Execução desligada.", 2)
             return
         end
 
-        if not pegarPropMaker() then --[span_14](start_span)[span_14](end_span)
+        if not pegarPropMaker() then
             propAvancadoAtivo = false
             Notify("Props", "Falha ao equipar 'caixa de props'.", 2)
             return
@@ -796,7 +810,7 @@ UI.Toggle(Tabs.Troll, {
                     task.wait(0.15)
                 end
 
-                deletarTodosProps() --[span_15](start_span)[span_15](end_span)
+                deletarTodosProps()
                 if modoAlvoProp == "player" and not funcaoPropSelecionada:find("All") then
                     propAvancadoAtivo = false
                     break
@@ -804,7 +818,7 @@ UI.Toggle(Tabs.Troll, {
                 task.wait(0.5)
             end
 
-            deletarTodosProps() --[span_16](start_span)[span_16](end_span)
+            deletarTodosProps()
         end)
     end
 })
@@ -812,6 +826,9 @@ UI.Toggle(Tabs.Troll, {
 --------------------------------------------------------------------------------
 -- TROLL AÉREO (CHINOOK VIP)
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Troll, {
+    Icon = "5197571759"
+})
 UI.InfoBlock(Tabs.Troll, {
     Title = "Funções | Gamepass VIP/PREMIUM",
     Description = "Apenas quem tem Gamepass VIP ou Premium consegue usar.",
@@ -968,6 +985,9 @@ UI.Toggle(Tabs.Troll, {
 --------------------------------------------------------------------------------
 -- JAIL PREMIUM (HELICOPTER POLICE)
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Troll, {
+    Icon = "14436167217"
+})
 UI.InfoBlock(Tabs.Troll, {
     Title = "Jail Premium",
     Description = "Escolha o alvo, spawna HelicopterPolice e prende no alto",
@@ -1134,11 +1154,9 @@ UI.Toggle(Tabs.Troll, {
                 return
             end
 
-            -- 1. Teleporta para X: -210 | Y: 48 | Z: -117
             meuHrp.CFrame = CFrame.new(-210, 48, -117)
             task.wait(0.25)
 
-            -- 2. Abre a lista de helicópteros
             pcall(function()
                 ReplicatedStorage.Remotes.TelemetryClientInteraction:FireServer("uiInteraction", {
                     buttonName = "Popout",
@@ -1147,7 +1165,6 @@ UI.Toggle(Tabs.Troll, {
             end)
             task.wait(0.35)
 
-            -- 3. Spawna o HelicopterPolice
             local spawnedOk = pcall(function()
                 Workspace.AirVehicleSpawner.SpawnVehicle:InvokeServer("HelicopterPolice")
             end)
@@ -1240,6 +1257,7 @@ UI.Toggle(Tabs.Troll, {
 --------------------------------------------------------------------------------
 -- BOAT TROLL (PIRATEFREE)
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Troll)
 UI.InfoBlock(Tabs.Troll, {
     Title = "Boat Troll",
     Description = "Spawna PirateFree, gira 360° nos lados e passa rápido pelos players",
@@ -1289,7 +1307,7 @@ UI.Button(Tabs.Troll, {
 
 local boatTrollAtivo = false
 local boatTrollTask = nil
-local VELOCIDADE_GIRO_BOAT = 45 -- Radianos por segundo (giro horizontal rápido em 360°)
+local VELOCIDADE_GIRO_BOAT = 45
 
 local function pararBoatTroll(silencioso)
     boatTrollAtivo = false
@@ -1371,11 +1389,9 @@ UI.Toggle(Tabs.Troll, {
                 return
             end
 
-            -- 1. Vai para X: -1769 | Y: -4 | Z: 375
             hrp.CFrame = CFrame.new(-1769, -4, 375)
             task.wait(0.25)
 
-            -- 2. Executa os remotes de seleção e spawn do PirateFree
             pcall(function()
                 ReplicatedStorage.Remotes.TelemetryClientInteraction:FireServer("uiInteraction", {
                     buttonName = "VehicleHudButton",
@@ -1425,7 +1441,6 @@ UI.Toggle(Tabs.Troll, {
                 })
             end)
 
-            -- Aguarda o barco spawnar
             local barco = nil
             local tSpawn = os.clock()
             repeat
@@ -1451,7 +1466,6 @@ UI.Toggle(Tabs.Troll, {
 
                         if hrpAlvo and humAlvo and humAlvo.Health > 0 then
                             local tPasso = os.clock()
-                            -- Passagem rápida por cada alvo com rotação apenas no eixo Y (lados)
                             while boatTrollAtivo and (os.clock() - tPasso) < 0.14 do
                                 local charAtual = alvo.Character
                                 local hrpAtual = charAtual and charAtual:FindFirstChild("HumanoidRootPart")
@@ -1496,6 +1510,7 @@ UI.Toggle(Tabs.Troll, {
 --------------------------------------------------------------------------------
 -- BOMB LAG (TOGGLE + SLIDER ATE 3500 BOMBAS/SEGUNDO)
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Troll)
 UI.InfoBlock(Tabs.Troll, {
     Title = "Bomb Lag",
     Description = "TP (-139, -28, 242) e dispara os remotes conforme o slider",
@@ -1648,6 +1663,15 @@ local function atualizarBioRemote()
 end
 atualizarBioRemote()
 
+UI.Separator(bioTab, {
+    Icon = "128809752302807"
+})
+UI.InfoBlock(bioTab, {
+    Title = "Bios Personalizadas",
+    Description = "Clique para aplicar uma bio automática",
+    Icon = "128809752302807"
+})
+
 local function aplicarBio(texto, aviso)
     atualizarBioRemote()
     if RPNameText then
@@ -1661,12 +1685,6 @@ local function aplicarBio(texto, aviso)
         Notify("Aviso", "Erro.", 2)
     end
 end
-
-UI.InfoBlock(bioTab, {
-    Title = "Bios Personalizadas",
-    Description = "Clique para aplicar uma bio automática",
-    Icon = "128809752302807"
-})
 
 local biosAutomaticas = {
     { Nome = "Bio: Rd4X Admin", Texto = "Rd4X Admin" },
@@ -1686,6 +1704,9 @@ for _, item in ipairs(biosAutomaticas) do
     })
 end
 
+UI.Separator(bioTab, {
+    Icon = "7992557371"
+})
 UI.InfoBlock(bioTab, {
     Title = "Bio Personalizada",
     Description = "Escreva o que quiser e aplique ou limpe",
