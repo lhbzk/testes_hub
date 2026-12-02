@@ -34,6 +34,177 @@ local function tocarSomClique()
 end
 
 -- ============================================================================
+-- 0. UI.Confirm (Modal de confirmação)
+-- Uso: UI.Confirm({ Title = "...", Content = "...", ConfirmText = "Sim", CancelText = "Não", Callback = function() end })
+-- ============================================================================
+function UI.Confirm(opts)
+    opts = opts or {}
+    if not ScreenGui or not ScreenGui.Parent then
+        if opts.Callback then pcall(opts.Callback) end
+        return
+    end
+
+    local antigo = ScreenGui:FindFirstChild("RD4X_ConfirmModal")
+    if antigo then
+        antigo:Destroy()
+    end
+
+    local corDestaque = _G.RD4X_COR_VERMELHO or COR_VERMELHO
+
+    local overlay = Instance.new("Frame")
+    overlay.Name = "RD4X_ConfirmModal"
+    overlay.Size = UDim2.fromScale(1, 1)
+    overlay.Position = UDim2.fromOffset(0, 0)
+    overlay.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
+    overlay.BackgroundTransparency = 1
+    overlay.BorderSizePixel = 0
+    overlay.ZIndex = 50000
+    overlay.Parent = ScreenGui
+
+    local box = Instance.new("Frame")
+    box.Name = "ConfirmBox"
+    box.AnchorPoint = Vector2.new(0.5, 0.5)
+    box.Position = UDim2.fromScale(0.5, 0.53)
+    box.Size = UDim2.fromOffset(300, 162)
+    box.BackgroundColor3 = COR_SECUNDARIA
+    box.BackgroundTransparency = 1
+    box.BorderSizePixel = 0
+    box.ZIndex = 50001
+    box.Parent = overlay
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 10)
+
+    local boxStroke = Instance.new("UIStroke", box)
+    boxStroke.Color = corDestaque
+    boxStroke.Thickness = 1.2
+    boxStroke.Transparency = 1
+
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Size = UDim2.new(1, -24, 0, 24)
+    titleLbl.Position = UDim2.new(0, 12, 0, 12)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = tostring(opts.Title or "Confirmar")
+    titleLbl.TextColor3 = COR_TEXTO
+    titleLbl.TextTransparency = 1
+    titleLbl.TextSize = 13
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    titleLbl.ZIndex = 50002
+    titleLbl.Parent = box
+
+    local linha = Instance.new("Frame")
+    linha.Size = UDim2.new(1, -24, 0, 1)
+    linha.Position = UDim2.new(0, 12, 0, 40)
+    linha.BackgroundColor3 = COR_BORDA
+    linha.BackgroundTransparency = 1
+    linha.BorderSizePixel = 0
+    linha.ZIndex = 50002
+    linha.Parent = box
+
+    local contentLbl = Instance.new("TextLabel")
+    contentLbl.Size = UDim2.new(1, -24, 0, 56)
+    contentLbl.Position = UDim2.new(0, 12, 0, 46)
+    contentLbl.BackgroundTransparency = 1
+    contentLbl.Text = tostring(opts.Content or "Deseja continuar?")
+    contentLbl.TextColor3 = COR_TEXTO_CINZA
+    contentLbl.TextTransparency = 1
+    contentLbl.TextSize = 11
+    contentLbl.Font = Enum.Font.Gotham
+    contentLbl.TextXAlignment = Enum.TextXAlignment.Left
+    contentLbl.TextYAlignment = Enum.TextYAlignment.Top
+    contentLbl.TextWrapped = true
+    contentLbl.ZIndex = 50002
+    contentLbl.Parent = box
+
+    local btnCancelar = Instance.new("TextButton")
+    btnCancelar.Name = "Cancelar"
+    btnCancelar.Size = UDim2.new(0.5, -16, 0, 34)
+    btnCancelar.Position = UDim2.new(0, 12, 1, -46)
+    btnCancelar.BackgroundColor3 = COR_FUNDO
+    btnCancelar.BackgroundTransparency = 1
+    btnCancelar.BorderSizePixel = 0
+    btnCancelar.Text = tostring(opts.CancelText or "Cancelar")
+    btnCancelar.TextColor3 = COR_TEXTO
+    btnCancelar.TextTransparency = 1
+    btnCancelar.TextSize = 11
+    btnCancelar.Font = Enum.Font.GothamBold
+    btnCancelar.AutoButtonColor = false
+    btnCancelar.ZIndex = 50002
+    btnCancelar.Parent = box
+    Instance.new("UICorner", btnCancelar).CornerRadius = UDim.new(0, 6)
+
+    local cancelStroke = Instance.new("UIStroke", btnCancelar)
+    cancelStroke.Color = COR_BORDA
+    cancelStroke.Thickness = 1
+    cancelStroke.Transparency = 1
+
+    local btnConfirmar = Instance.new("TextButton")
+    btnConfirmar.Name = "Confirmar"
+    btnConfirmar.Size = UDim2.new(0.5, -16, 0, 34)
+    btnConfirmar.Position = UDim2.new(0.5, 4, 1, -46)
+    btnConfirmar.BackgroundColor3 = corDestaque
+    btnConfirmar.BackgroundTransparency = 1
+    btnConfirmar.BorderSizePixel = 0
+    btnConfirmar.Text = tostring(opts.ConfirmText or "Confirmar")
+    btnConfirmar.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btnConfirmar.TextTransparency = 1
+    btnConfirmar.TextSize = 11
+    btnConfirmar.Font = Enum.Font.GothamBold
+    btnConfirmar.AutoButtonColor = false
+    btnConfirmar.ZIndex = 50002
+    btnConfirmar.Parent = box
+    Instance.new("UICorner", btnConfirmar).CornerRadius = UDim.new(0, 6)
+
+    local tweenIn = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    TweenService:Create(overlay, tweenIn, { BackgroundTransparency = 0.45 }):Play()
+    TweenService:Create(box, tweenIn, { BackgroundTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }):Play()
+    TweenService:Create(boxStroke, tweenIn, { Transparency = 0 }):Play()
+    TweenService:Create(titleLbl, tweenIn, { TextTransparency = 0 }):Play()
+    TweenService:Create(linha, tweenIn, { BackgroundTransparency = 0.3 }):Play()
+    TweenService:Create(contentLbl, tweenIn, { TextTransparency = 0 }):Play()
+    TweenService:Create(btnCancelar, tweenIn, { BackgroundTransparency = 0, TextTransparency = 0 }):Play()
+    TweenService:Create(cancelStroke, tweenIn, { Transparency = 0.25 }):Play()
+    TweenService:Create(btnConfirmar, tweenIn, { BackgroundTransparency = 0, TextTransparency = 0 }):Play()
+
+    local resolvido = false
+    local function fechar(executou)
+        if resolvido then return end
+        resolvido = true
+        tocarSomClique()
+
+        local tweenOut = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        TweenService:Create(overlay, tweenOut, { BackgroundTransparency = 1 }):Play()
+        TweenService:Create(box, tweenOut, { BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.52) }):Play()
+        TweenService:Create(boxStroke, tweenOut, { Transparency = 1 }):Play()
+        TweenService:Create(titleLbl, tweenOut, { TextTransparency = 1 }):Play()
+        TweenService:Create(linha, tweenOut, { BackgroundTransparency = 1 }):Play()
+        TweenService:Create(contentLbl, tweenOut, { TextTransparency = 1 }):Play()
+        TweenService:Create(btnCancelar, tweenOut, { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
+        TweenService:Create(cancelStroke, tweenOut, { Transparency = 1 }):Play()
+        TweenService:Create(btnConfirmar, tweenOut, { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
+
+        task.delay(0.18, function()
+            if overlay and overlay.Parent then
+                overlay:Destroy()
+            end
+            if executou and opts.Callback then
+                pcall(opts.Callback)
+            elseif (not executou) and opts.OnCancel then
+                pcall(opts.OnCancel)
+            end
+        end)
+    end
+
+    btnCancelar.MouseButton1Click:Connect(function()
+        fechar(false)
+    end)
+
+    btnConfirmar.MouseButton1Click:Connect(function()
+        fechar(true)
+    end)
+end
+
+-- ============================================================================
 -- 1. UI.LabelWithTag
 -- Uso: UI.LabelWithTag(Tabs.Player, { Title = "Modo VIP", Description = "...", Tag = "BETA", TagColor = COR_VERMELHO })
 -- ============================================================================
@@ -231,9 +402,6 @@ function UI.ColorPicker(parent, opts)
     local function aplicarCor(novaCor, disparar)
         corAtual = novaCor
         h, s, v = Color3.toHSV(corAtual)
-        if s < 0.05 and v > 0.1 then
-            -- mantém saturação visual limpa se vier de branco/cinza
-        end
         preview.BackgroundColor3 = corAtual
         hueKnob.Position = UDim2.new(math.clamp(h, 0, 1), 0, 0.5, 0)
         if not hexBox:IsFocused() then
