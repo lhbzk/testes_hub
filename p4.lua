@@ -55,6 +55,9 @@ local function controlarLoopBolhas(ativo)
 end
 
 -- ABA OUTROS
+UI.Separator(Tabs.Outros, {
+    Icon = "109123578002396"
+})
 UI.Paragraph(Tabs.Outros, {
     Title = "Aviso do Rd4X",
     Content = "Essa aba está sem funções no momento",
@@ -64,6 +67,9 @@ UI.Paragraph(Tabs.Outros, {
 --------------------------------------------------------------------------------
 -- ABA PROTEÇÃO
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Protecao, {
+    Icon = "5197571759"
+})
 UI.InfoBlock(Tabs.Protecao, {
     Title = "Proteções | P. Premium",
     Description = "Proteções normais e Proteções Premiuns.",
@@ -170,6 +176,8 @@ RunService.Stepped:Connect(function()
         end
     end
 end)
+
+UI.Separator(Tabs.Protecao)
 
 UI.Toggle(Tabs.Protecao, {
     Name = "Anti-Lag",
@@ -302,6 +310,9 @@ UI.Toggle(Tabs.Protecao, {
 --------------------------------------------------------------------------------
 -- ABA CONFIG
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Config, {
+    Icon = "134966548587596"
+})
 UI.InfoBlock(Tabs.Config, {
     Title = "Configurações | Funções gerais",
     Description = "Funções gerais do script",
@@ -328,6 +339,9 @@ UI.Toggle(Tabs.Config, {
     end
 })
 
+UI.Separator(Tabs.Config, {
+    Icon = "134966548587596"
+})
 UI.InfoBlock(Tabs.Config, {
     Title = "Cores | Notificações | Entre outros",
     Description = "Configurações",
@@ -430,6 +444,8 @@ UI.Toggle(Tabs.Config, {
     end
 })
 
+UI.Separator(Tabs.Config)
+
 -- Música de fundo, volume e botão mantidos sem mexer
 UI.Toggle(Tabs.Config, {
     Name = "Música de Fundo",
@@ -457,6 +473,9 @@ UI.Input(Tabs.Config, {
     end,
 })
 
+UI.Separator(Tabs.Config, {
+    Icon = "134966548587596"
+})
 UI.InfoBlock(Tabs.Config, {
     Title = "Transparência | Modo leve",
     Description = "Interface, entre outros",
@@ -494,6 +513,8 @@ UI.Toggle(Tabs.Config, {
         end
     end,
 })
+
+UI.Separator(Tabs.Config)
 
 UI.Button(Tabs.Config, {
     Name = "Limpar Notificações",
@@ -593,6 +614,9 @@ end)
 --------------------------------------------------------------------------------
 -- ABA SCRIPTS (RESERVADA PARA SCRIPTS FUTUROS)
 --------------------------------------------------------------------------------
+UI.Separator(Tabs.Scripts, {
+    Icon = "5650870659"
+})
 UI.InfoBlock(Tabs.Scripts, {
     Title = "Scripts Oficiais",
     Description = "Scripts criados por mim",
@@ -602,6 +626,9 @@ UI.Button(Tabs.Scripts, { Name = "Rd4X Emotes", Description = "Carrega o Rd4x Em
 UI.Button(Tabs.Scripts, { Name = "Rd4X Chat", Description = "Carrega o Rd4x chat", Callback = function() Notify("Scripts", "Aguarde loadstring...", 2) end })
 UI.Button(Tabs.Scripts, { Name = "Rd4X Universal", Description = "Carrega o script universal", Callback = function() Notify("Scripts", "Aguarde loadstring...", 2) end })
 
+UI.Separator(Tabs.Scripts, {
+    Icon = "5650870659"
+})
 UI.InfoBlock(Tabs.Scripts, {
     Title = "Scripts terceirizados",
     Description = "Outros",
@@ -1464,6 +1491,7 @@ if UsuarioAutorizado or _G.RD4X_Autorizado == nil then
         end)
     end
 
+    UI.Separator(TabsVIP.Jumpscare)
     UI.Paragraph(TabsVIP.Jumpscare, {
         Title = "😱 Sistema de Jumpscare",
         Content = "Escolha um jumpscare da lista e envie pro alvo.",
@@ -1526,4 +1554,4 @@ if UsuarioAutorizado or _G.RD4X_Autorizado == nil then
             BackgroundTransparency = TRANSP_FUNDO
         }):Play()
     end)
-end 
+end
