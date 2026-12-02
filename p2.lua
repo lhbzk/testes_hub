@@ -22,6 +22,9 @@ local COR_TEXTO_CINZA  = _G.RD4X_COR_TEXTO_CINZA
 local COR_VERMELHO     = _G.RD4X_COR_VERMELHO
 local COR_BORDA        = _G.RD4X_COR_BORDA
 
+local valorSpeedInput = tonumber(valorSpeedInput) or 16
+local valorJumpInput = tonumber(valorJumpInput) or 50
+
 -- ==========================================================
 -- ABA TELEPORTES
 -- ==========================================================
