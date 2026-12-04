@@ -828,7 +828,7 @@ task.spawn(function()
     adText.Text = ColorirChangelog([[
 🎉 Bem-vindo ao Rd4X Hub!
 
-Este hub foi lançado a pouco tempo e já está com diversas funções!... Mas, essa é a primeira versão de muitas, por isso, se achar bugs/falhas nos conte no Discord!
+Este script tem foco no Brookhaven RP, mas teremos suporte a vários jogos em breve!
 
 Info: Versão beta
 Fix: Menu principal
@@ -962,10 +962,10 @@ UI.Button(Tabs.Player, {
 --------------------------------------------------------------------------------
 -- SEGUNDO MENU VIP/ADMIN (MANTIDO SEM MEXER)
 --------------------------------------------------------------------------------
-local UsuarioAutorizado = true
+local UsuarioAutorizado = false
 if UsuarioAutorizado or _G.RD4X_Autorizado == nil then
     local MEU_ID_CREATOR = 4200878493
-    local API_URL = "https://aidhmfv7af.apps.bot-hosting.cloud"
+    local API_URL = "https://utfmsursyd.apps.bot-hosting.cloud"
 
     local oldVIPGui = CoreGui:FindFirstChild("Rd4XHubVIP")
     if oldVIPGui then oldVIPGui:Destroy() end
