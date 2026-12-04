@@ -960,10 +960,14 @@ UI.Button(Tabs.Player, {
 })
 
 --------------------------------------------------------------------------------
--- SEGUNDO MENU VIP/ADMIN (MANTIDO SEM MEXER)
+-- SEGUNDO MENU VIP/ADMIN (CORRIGIDO PARA VIP / CREATOR / PREMIUM)
 --------------------------------------------------------------------------------
-local UsuarioAutorizado = false
-if UsuarioAutorizado or _G.RD4X_Autorizado == nil then
+local planoAtualHub = tostring(_G.RD4X_Plano or "FREE"):upper()
+local ehCreatorHub  = (LocalPlayer.UserId == (_G.RD4X_CREATOR_ID or 4200878493))
+local temAcessoVIP  = ehCreatorHub or (_G.RD4X_Autorizado == true) or (planoAtualHub == "VIP") or (planoAtualHub == "PREMIUM")
+
+if temAcessoVIP then
+
     local MEU_ID_CREATOR = 4200878493
     local API_URL = "https://utfmsursyd.apps.bot-hosting.cloud"
 
