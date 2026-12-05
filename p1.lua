@@ -811,10 +811,14 @@ enter.MouseButton1Click:Connect(function()
 
     if gui.Parent then gui:Destroy() end
 
-    MainFrame.Visible = true
+        MainFrame.Visible = true
     MainFrame.Size = UDim2.new(0, 0, 0, 0)
     MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
     MainFrame.BackgroundTransparency = 1
+
+    if _G.RD4X_AnimarHeader then
+        task.delay(0.15, _G.RD4X_AnimarHeader)
+    end
 
     tween(MainFrame, 0.5, {
         Size = UDim2.new(0, 560, 0, 400),
@@ -861,8 +865,7 @@ task.spawn(function()
         task.wait(math.random(8, 30) / 100)
     end
 end)
-
--- header
+-- header (desliza do canto + digitação letra por letra)
 local Header = Instance.new("Frame", MainFrame)
 Header.Size = UDim2.new(1, 0, 0, 38)
 Header.BackgroundTransparency = 1
@@ -877,26 +880,31 @@ IconHeader.ScaleType = Enum.ScaleType.Crop
 IconHeader.ZIndex = 6
 Instance.new("UICorner", IconHeader).CornerRadius = UDim.new(1, 0)
 
+local TEXTO_TITULO_HEADER = "  Rd4X HUB > Brookhaven 🏡 RP < 'PT'"
+local TEXTO_CREDITO_HEADER = "By nxz7"
+
 local TitleHeader = Instance.new("TextLabel", Header)
 TitleHeader.Size = UDim2.new(0, 260, 0, 38)
 TitleHeader.Position = UDim2.new(0, 34, 0, 0)
 TitleHeader.BackgroundTransparency = 1
-TitleHeader.Text = "  Rd4X HUB > Brookhaven 🏡 RP < 'PT'"
+TitleHeader.Text = TEXTO_TITULO_HEADER
 TitleHeader.TextColor3 = COR_TEXTO
 TitleHeader.TextSize = 11
 TitleHeader.Font = Enum.Font.GothamBold
 TitleHeader.TextXAlignment = Enum.TextXAlignment.Left
+TitleHeader.MaxVisibleGraphemes = 0
 TitleHeader.ZIndex = 6
 
 local UserCredit = Instance.new("TextLabel", Header)
 UserCredit.Size = UDim2.new(0, 80, 0, 38)
 UserCredit.Position = UDim2.new(1, -242, 0, 0)
 UserCredit.BackgroundTransparency = 1
-UserCredit.Text = "By nxz7"
+UserCredit.Text = TEXTO_CREDITO_HEADER
 UserCredit.TextColor3 = COR_VERMELHO
 UserCredit.TextSize = 9
 UserCredit.Font = Enum.Font.GothamBold
 UserCredit.TextXAlignment = Enum.TextXAlignment.Right
+UserCredit.MaxVisibleGraphemes = 0
 UserCredit.ZIndex = 6
 
 local PlanoBadge = Instance.new("Frame", Header)
@@ -979,6 +987,63 @@ CloseBtn.AutoButtonColor = false
 
 CloseBtn.MouseEnter:Connect(function() TweenService:Create(CloseBtn, TweenInfo.new(0.15), {ImageColor3 = COR_VERMELHO}):Play() end)
 CloseBtn.MouseLeave:Connect(function() TweenService:Create(CloseBtn, TweenInfo.new(0.15), {ImageColor3 = COR_TEXTO_CINZA}):Play() end)
+
+local headerAnimToken = 0
+
+local function digitarLabel(label, textoCompleto, delayInicial, intervaloLetra, token)
+    task.spawn(function()
+        if delayInicial and delayInicial > 0 then
+            task.wait(delayInicial)
+        end
+        if headerAnimToken ~= token or not label or not label.Parent then return end
+
+        label.Text = textoCompleto
+        label.MaxVisibleGraphemes = 0
+
+        local totalLetras = utf8.len(textoCompleto) or #textoCompleto
+        for i = 1, totalLetras do
+            if headerAnimToken ~= token or not label or not label.Parent then return end
+            label.MaxVisibleGraphemes = i
+            task.wait(intervaloLetra or 0.025)
+        end
+        label.MaxVisibleGraphemes = -1
+    end)
+end
+
+local function animarHeaderEntrada()
+    headerAnimToken = headerAnimToken + 1
+    local tokenAtual = headerAnimToken
+
+    local posIconFinal = UDim2.new(0, 10, 0, 7)
+    local posTitleFinal = UDim2.new(0, 34, 0, 0)
+    local posCreditFinal = UDim2.new(1, -242, 0, 0)
+    local posBadgeFinal = UDim2.new(1, -66, 0.5, 0)
+    local posMinFinal = UDim2.new(1, -56, 0.5, -12)
+    local posCloseFinal = UDim2.new(1, -30, 0.5, -10)
+
+    IconHeader.Position = UDim2.new(0, -30, 0, -14)
+    TitleHeader.Position = UDim2.new(0, 14, 0, -14)
+    UserCredit.Position = UDim2.new(1, -242, 0, -16)
+    PlanoBadge.Position = UDim2.new(1, -40, 0.5, -16)
+    MinimizeBtn.Position = UDim2.new(1, -30, 0.5, -24)
+    CloseBtn.Position = UDim2.new(1, 10, 0.5, -22)
+
+    TitleHeader.MaxVisibleGraphemes = 0
+    UserCredit.MaxVisibleGraphemes = 0
+
+    local tweenSlide = TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    TweenService:Create(IconHeader, tweenSlide, { Position = posIconFinal }):Play()
+    TweenService:Create(TitleHeader, tweenSlide, { Position = posTitleFinal }):Play()
+    TweenService:Create(UserCredit, tweenSlide, { Position = posCreditFinal }):Play()
+    TweenService:Create(PlanoBadge, tweenSlide, { Position = posBadgeFinal }):Play()
+    TweenService:Create(MinimizeBtn, tweenSlide, { Position = posMinFinal }):Play()
+    TweenService:Create(CloseBtn, tweenSlide, { Position = posCloseFinal }):Play()
+
+    digitarLabel(TitleHeader, TEXTO_TITULO_HEADER, 0.08, 0.022, tokenAtual)
+    digitarLabel(UserCredit, TEXTO_CREDITO_HEADER, 0.28, 0.045, tokenAtual)
+end
+
+_G.RD4X_AnimarHeader = animarHeaderEntrada
 
 -- sidebar móvel
 local Sidebar = Instance.new("ScrollingFrame", MainFrame)
