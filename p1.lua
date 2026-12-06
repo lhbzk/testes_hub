@@ -2586,26 +2586,6 @@ local function processarBloqueioApi(syncData)
             sincronizarBloqueioGlobal(rem, untilUnix)
         end
     end
-
-    local gm = syncData.globalMessage
-    if type(gm) == "table" then
-        local msgId = tostring(gm.id or "")
-        if msgId:sub(1, 10) == "CD_UPDATE_" then
-            local duracao = tonumber(gm.duration) or 6
-            local lockSec = tonumber(gm.lockDuration or gm.blockSeconds) or BLOQUEIO_LAUNCHER_PADRAO
-            local createdUnix = tonumber(gm.createdAtUnix or gm.timestamp or gm.createdAt)
-            local untilUnix = tonumber(gm.untilUnix or gm.expiresAt or gm.lockedUntil)
-
-            if untilUnix and untilUnix > 0 then
-                sincronizarBloqueioGlobal(nil, untilUnix)
-            elseif createdUnix and createdUnix > 0 then
-                local fimEstimado = createdUnix + duracao + lockSec
-                if fimEstimado > os.time() then
-                    sincronizarBloqueioGlobal(nil, fimEstimado)
-                end
-            end
-        end
-    end
 end
 
 local function processarAvisoGlobal(dados)
@@ -2619,28 +2599,35 @@ local function processarAvisoGlobal(dados)
     if texto == "" or msgId == "" or msgId == "0" then return end
 
     local ehUpdate = (tostring(msgId):sub(1, 10) == "CD_UPDATE_")
-    if ehUpdate then
-        local createdUnix = tonumber(dados.createdAtUnix or dados.timestamp or dados.createdAt)
-        local untilUnix = tonumber(dados.untilUnix or dados.expiresAt or dados.lockedUntil)
-        if untilUnix and untilUnix > 0 then
-            sincronizarBloqueioGlobal(nil, untilUnix)
-        elseif createdUnix and createdUnix > 0 then
-            local fimEstimado = createdUnix + duracao + lockSec
-            if fimEstimado > os.time() then
-                sincronizarBloqueioGlobal(nil, fimEstimado)
-            end
-        end
-    end
 
     if _G.RD4X_UltimoAvisoId == msgId then return end
 
     if _G.RD4X_PrimeiroCheckGlobal == nil then
         _G.RD4X_PrimeiroCheckGlobal = true
         _G.RD4X_UltimoAvisoId = msgId
-        if ehUpdate and obterTempoRestanteBloqueioGlobal() > 0 then
-            pcall(function()
-                abrirLauncherComBloqueioBrookhaven(obterTempoRestanteBloqueioGlobal())
-            end)
+        if ehUpdate then
+            local createdUnix = tonumber(dados.createdAtUnix or dados.timestamp or dados.createdAt)
+            local untilUnix = tonumber(dados.untilUnix or dados.expiresAt or dados.lockedUntil)
+            local fimContagem = untilUnix or (createdUnix and (createdUnix + duracao))
+            local fimBloqueio = fimContagem and (fimContagem + lockSec) or nil
+
+            if fimBloqueio and fimBloqueio > os.time() then
+                local agora = os.time()
+                if fimContagem and agora < fimContagem then
+                    local restContagem = math.max(1, fimContagem - agora)
+                    pcall(function()
+                        _G.RD4X_NotifyCountdown(titulo, texto, restContagem, function()
+                            sincronizarBloqueioGlobal(lockSec, os.time() + lockSec)
+                            abrirLauncherComBloqueioBrookhaven(lockSec)
+                        end)
+                    end)
+                else
+                    local restBloqueio = math.max(1, fimBloqueio - agora)
+                    pcall(function()
+                        abrirLauncherComBloqueioBrookhaven(restBloqueio)
+                    end)
+                end
+            end
         end
         return
     end
@@ -2649,6 +2636,7 @@ local function processarAvisoGlobal(dados)
     if ehUpdate then
         pcall(function()
             _G.RD4X_NotifyCountdown(titulo, texto, duracao, function()
+                sincronizarBloqueioGlobal(lockSec, os.time() + lockSec)
                 abrirLauncherComBloqueioBrookhaven(lockSec)
             end)
         end)
@@ -2829,11 +2817,11 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
                     if ok and (not status or (status >= 200 and status < 300)) then
                         _G.RD4X_PrimeiroCheckGlobal = true
                         _G.RD4X_UltimoAvisoId = payload.id
-                        sincronizarBloqueioGlobal(nil, payload.untilUnix)
                         _G.RD4X_NotifyCountdown(payload.title, payload.message, payload.duration, function()
+                            sincronizarBloqueioGlobal(lockSec, os.time() + lockSec)
                             abrirLauncherComBloqueioBrookhaven(lockSec)
                         end)
-                        Notify("Creator", "Contagem e bloqueio global enviados!", 2)
+                        Notify("Creator", "Contagem enviada! Bloqueio ativa ao zerar.", 2)
                     else
                         Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
                     end
