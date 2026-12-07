@@ -1124,35 +1124,39 @@ sidePadding.PaddingBottom = UDim.new(0, 6)
 sidePadding.PaddingLeft = UDim.new(0, 6)
 sidePadding.PaddingRight = UDim.new(0, 6)
 
--- NOTIFICAÇÕES (COR DO HUB + ID DA ABA NO CANTO SUPERIOR ESQUERDO + BRANCO FORTE)
+-- NOTIFICAÇÕES (MAIORES + ÍCONE DA ABA NO CANTO SUPERIOR ESQUERDO + COR DO HUB + BRANCO FORTE)
 local BRANCO_FORTE = Color3.fromRGB(255, 255, 255)
 local BRANCO_SUAVE = Color3.fromRGB(245, 245, 248)
 
 local NotifHolder = Instance.new("Frame", ScreenGui)
 NotifHolder.Name = "RD4X_NotifHolder"
-NotifHolder.Size = UDim2.new(0, 280, 1, -20)
-NotifHolder.Position = UDim2.new(1, -290, 0, 10)
+NotifHolder.Size = UDim2.new(0, 304, 1, -20)
+NotifHolder.Position = UDim2.new(1, -314, 0, 10)
 NotifHolder.BackgroundTransparency = 1
 NotifHolder.ZIndex = 20000
 _G.RD4X_NotifHolder = NotifHolder
 
 local notifLayout = Instance.new("UIListLayout", NotifHolder)
 notifLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-notifLayout.Padding = UDim.new(0, 6)
+notifLayout.Padding = UDim.new(0, 8)
 
 local function resolverIdAba(abaOuId)
     if abaOuId and tostring(abaOuId) ~= "" then
         local str = tostring(abaOuId)
         if TabIcons[str] then
-            return tostring(TabIcons[str])
+            local num = tostring(TabIcons[str]):match("%d+")
+            if num then return num end
         end
-        return str
+        local numDireto = str:match("%d+")
+        if numDireto then return numDireto end
     end
     local atual = _G.RD4X_AbaAtual
     if atual and TabIcons[atual] then
-        return tostring(TabIcons[atual])
+        local numAtual = tostring(TabIcons[atual]):match("%d+")
+        if numAtual then return numAtual end
     end
-    return tostring(_G.RD4X_AbaAtualIcon or "10941503192")
+    local fallbackNum = tostring(_G.RD4X_AbaAtualIcon or "10941503192"):match("%d+")
+    return fallbackNum or "10941503192"
 end
 
 local function Notify(title, content, duration, abaOuId)
@@ -1164,43 +1168,38 @@ local function Notify(title, content, duration, abaOuId)
 
     local frame = Instance.new("Frame", NotifHolder)
     frame.Name = "RD4X_NotifyCard"
-    frame.Size = UDim2.new(1, 0, 0, 62)
+    frame.Size = UDim2.new(1, 0, 0, 76)
     frame.Position = UDim2.new(1.5, 0, 0, 0)
     frame.BackgroundColor3 = corTema
-    frame.BackgroundTransparency = 0.08
+    frame.BackgroundTransparency = 0.06
     frame.BorderSizePixel = 0
     frame.ZIndex = 20001
     frame:SetAttribute("RD4X_ThemeCard", true)
-    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 9)
 
     local s = Instance.new("UIStroke", frame)
     s.Color = BRANCO_FORTE
-    s.Thickness = 1
-    s.Transparency = 0.65
+    s.Thickness = 1.1
+    s.Transparency = 0.6
     s.ZIndex = 20002
 
-    local tabIdLbl = Instance.new("TextLabel", frame)
-    tabIdLbl.Name = "TabIdLabel"
-    tabIdLbl.Size = UDim2.new(1, -16, 0, 14)
-    tabIdLbl.Position = UDim2.new(0, 8, 0, 5)
-    tabIdLbl.BackgroundTransparency = 1
-    tabIdLbl.Text = "ID: " .. idAba
-    tabIdLbl.TextColor3 = BRANCO_FORTE
-    tabIdLbl.TextTransparency = 0.1
-    tabIdLbl.TextSize = 9
-    tabIdLbl.Font = Enum.Font.GothamBold
-    tabIdLbl.TextXAlignment = Enum.TextXAlignment.Left
-    tabIdLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    tabIdLbl.ZIndex = 20003
+    local iconImg = Instance.new("ImageLabel", frame)
+    iconImg.Name = "TabIcon"
+    iconImg.Size = UDim2.new(0, 18, 0, 18)
+    iconImg.Position = UDim2.new(0, 10, 0, 8)
+    iconImg.BackgroundTransparency = 1
+    iconImg.Image = "rbxthumb://type=Asset&id=" .. idAba .. "&w=150&h=150"
+    iconImg.ImageColor3 = BRANCO_FORTE
+    iconImg.ZIndex = 20003
 
     local titleLbl = Instance.new("TextLabel", frame)
     titleLbl.Name = "TitleLabel"
-    titleLbl.Size = UDim2.new(1, -16, 0, 16)
-    titleLbl.Position = UDim2.new(0, 8, 0, 19)
+    titleLbl.Size = UDim2.new(1, -40, 0, 18)
+    titleLbl.Position = UDim2.new(0, 33, 0, 8)
     titleLbl.BackgroundTransparency = 1
     titleLbl.Text = tostring(title or "Aviso")
     titleLbl.TextColor3 = BRANCO_FORTE
-    titleLbl.TextSize = 11
+    titleLbl.TextSize = 12
     titleLbl.Font = Enum.Font.GothamBold
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
     titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
@@ -1208,14 +1207,15 @@ local function Notify(title, content, duration, abaOuId)
 
     local contentLbl = Instance.new("TextLabel", frame)
     contentLbl.Name = "ContentLabel"
-    contentLbl.Size = UDim2.new(1, -16, 0, 24)
-    contentLbl.Position = UDim2.new(0, 8, 0, 35)
+    contentLbl.Size = UDim2.new(1, -20, 0, 36)
+    contentLbl.Position = UDim2.new(0, 10, 0, 31)
     contentLbl.BackgroundTransparency = 1
     contentLbl.Text = tostring(content or "")
     contentLbl.TextColor3 = BRANCO_SUAVE
-    contentLbl.TextSize = 10
+    contentLbl.TextSize = 11
     contentLbl.Font = Enum.Font.GothamMedium
     contentLbl.TextXAlignment = Enum.TextXAlignment.Left
+    contentLbl.TextYAlignment = Enum.TextYAlignment.Top
     contentLbl.TextWrapped = true
     contentLbl.ZIndex = 20003
 
@@ -1225,7 +1225,7 @@ local function Notify(title, content, duration, abaOuId)
         pcall(function()
             TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(1.5, 0, 0, 0), BackgroundTransparency = 1}):Play()
             TweenService:Create(s, TweenInfo.new(0.3), {Transparency = 1}):Play()
-            TweenService:Create(tabIdLbl, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
+            TweenService:Create(iconImg, TweenInfo.new(0.3), {ImageTransparency = 1}):Play()
             TweenService:Create(titleLbl, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
             TweenService:Create(contentLbl, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
             task.wait(0.35)
@@ -1249,66 +1249,63 @@ local function NotifyCountdown(title, content, seconds, onFinish, abaOuId)
 
     local frame = Instance.new("Frame", NotifHolder)
     frame.Name = "RD4X_NotifyCountdownCard"
-    frame.Size = UDim2.new(1, 0, 0, 68)
+    frame.Size = UDim2.new(1, 0, 0, 82)
     frame.Position = UDim2.new(1.5, 0, 0, 0)
     frame.BackgroundColor3 = corTema
-    frame.BackgroundTransparency = 0.08
+    frame.BackgroundTransparency = 0.06
     frame.BorderSizePixel = 0
     frame.ZIndex = 20001
     frame:SetAttribute("RD4X_ThemeCard", true)
-    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 9)
 
     local s = Instance.new("UIStroke", frame)
     s.Color = BRANCO_FORTE
     s.Thickness = 1.2
-    s.Transparency = 0.65
+    s.Transparency = 0.6
     s.ZIndex = 20002
 
-    local tabIdLbl = Instance.new("TextLabel", frame)
-    tabIdLbl.Size = UDim2.new(1, -74, 0, 14)
-    tabIdLbl.Position = UDim2.new(0, 8, 0, 5)
-    tabIdLbl.BackgroundTransparency = 1
-    tabIdLbl.Text = "ID: " .. idAba
-    tabIdLbl.TextColor3 = BRANCO_FORTE
-    tabIdLbl.TextTransparency = 0.1
-    tabIdLbl.TextSize = 9
-    tabIdLbl.Font = Enum.Font.GothamBold
-    tabIdLbl.TextXAlignment = Enum.TextXAlignment.Left
-    tabIdLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    tabIdLbl.ZIndex = 20003
+    local iconImg = Instance.new("ImageLabel", frame)
+    iconImg.Name = "TabIcon"
+    iconImg.Size = UDim2.new(0, 18, 0, 18)
+    iconImg.Position = UDim2.new(0, 10, 0, 8)
+    iconImg.BackgroundTransparency = 1
+    iconImg.Image = "rbxthumb://type=Asset&id=" .. idAba .. "&w=150&h=150"
+    iconImg.ImageColor3 = BRANCO_FORTE
+    iconImg.ZIndex = 20003
 
     local timerLbl = Instance.new("TextLabel", frame)
-    timerLbl.Size = UDim2.new(0, 56, 0, 14)
-    timerLbl.Position = UDim2.new(1, -64, 0, 5)
+    timerLbl.Size = UDim2.new(0, 60, 0, 18)
+    timerLbl.Position = UDim2.new(1, -70, 0, 8)
     timerLbl.BackgroundTransparency = 1
     timerLbl.Text = tostring(total) .. "s"
     timerLbl.TextColor3 = BRANCO_FORTE
-    timerLbl.TextSize = 10
+    timerLbl.TextSize = 11
     timerLbl.Font = Enum.Font.GothamBold
     timerLbl.TextXAlignment = Enum.TextXAlignment.Right
     timerLbl.ZIndex = 20003
 
     local titleLbl = Instance.new("TextLabel", frame)
-    titleLbl.Size = UDim2.new(1, -16, 0, 16)
-    titleLbl.Position = UDim2.new(0, 8, 0, 19)
+    titleLbl.Size = UDim2.new(1, -106, 0, 18)
+    titleLbl.Position = UDim2.new(0, 33, 0, 8)
     titleLbl.BackgroundTransparency = 1
     titleLbl.Text = tostring(title or "Aviso")
     titleLbl.TextColor3 = BRANCO_FORTE
-    titleLbl.TextSize = 11
+    titleLbl.TextSize = 12
     titleLbl.Font = Enum.Font.GothamBold
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
     titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
     titleLbl.ZIndex = 20003
 
     local contentLbl = Instance.new("TextLabel", frame)
-    contentLbl.Size = UDim2.new(1, -16, 0, 28)
-    contentLbl.Position = UDim2.new(0, 8, 0, 36)
+    contentLbl.Size = UDim2.new(1, -20, 0, 40)
+    contentLbl.Position = UDim2.new(0, 10, 0, 33)
     contentLbl.BackgroundTransparency = 1
     contentLbl.Text = tostring(content or "")
     contentLbl.TextColor3 = BRANCO_SUAVE
-    contentLbl.TextSize = 10
+    contentLbl.TextSize = 11
     contentLbl.Font = Enum.Font.GothamMedium
     contentLbl.TextXAlignment = Enum.TextXAlignment.Left
+    contentLbl.TextYAlignment = Enum.TextYAlignment.Top
     contentLbl.TextWrapped = true
     contentLbl.ZIndex = 20003
 
@@ -1335,7 +1332,7 @@ local function NotifyCountdown(title, content, seconds, onFinish, abaOuId)
                     { Position = UDim2.new(1.5, 0, 0, 0), BackgroundTransparency = 1 }
                 ):Play()
                 TweenService:Create(s, TweenInfo.new(0.3), { Transparency = 1 }):Play()
-                TweenService:Create(tabIdLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+                TweenService:Create(iconImg, TweenInfo.new(0.3), { ImageTransparency = 1 }):Play()
                 TweenService:Create(titleLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
                 TweenService:Create(timerLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
                 TweenService:Create(contentLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
