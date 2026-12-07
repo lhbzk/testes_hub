@@ -107,7 +107,6 @@ UI.Toggle(Tabs.Protecao, {
     end
 })
 
-
 -- Invisibilidade limpa (salva transparência original e não deixa bloco cinza)
 local invisivelAtivo = false
 local transparenciasOriginais = {}
@@ -227,7 +226,6 @@ RunService.Heartbeat:Connect(function()
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if not hrp or not hum then return end
 
-    -- Zera forças de arremesso contínuas
     if hrp.AssemblyLinearVelocity.Magnitude > 95 then
         hrp.AssemblyLinearVelocity = Vector3.zero
     end
@@ -238,7 +236,6 @@ RunService.Heartbeat:Connect(function()
     local posAtual = hrp.Position
     if ultimaPosSegura then
         local distancia = (posAtual - ultimaPosSegura).Magnitude
-        -- Detecta teleporte/puxão repentino fora do normal e puxa de volta
         if distancia > 35 and (os.clock() - lastFlingReset) > 0.35 then
             lastFlingReset = os.clock()
             hrp.AssemblyLinearVelocity = Vector3.zero
@@ -381,9 +378,19 @@ local function trocarCorHub(novaCor)
     _G.RD4X_COR_VERMELHO = novaCor
     _G.RD4X_COR_VERDE = novaCor
 
+    local holderNotif = _G.RD4X_NotifHolder or NotifHolder
+
     if ScreenGui and ScreenGui.Parent then
         for _, obj in ipairs(ScreenGui:GetDescendants()) do
             pcall(function()
+                -- Mantém o texto das notificações sempre em branco forte
+                if holderNotif and obj:IsDescendantOf(holderNotif) then
+                    if obj:IsA("Frame") and obj:GetAttribute("RD4X_ThemeCard") then
+                        obj.BackgroundColor3 = novaCor
+                    end
+                    return
+                end
+
                 if obj:IsA("UIStroke") then
                     if obj.Color == corAntiga or obj.Color == Color3.fromRGB(220, 20, 60) or obj.Color == Color3.fromRGB(46, 204, 113) then
                         obj.Color = novaCor
@@ -393,7 +400,7 @@ local function trocarCorHub(novaCor)
                         obj.ScrollBarImageColor3 = novaCor
                     end
                 elseif obj:IsA("Frame") or obj:IsA("TextButton") then
-                    if obj.BackgroundColor3 == corAntiga or obj.BackgroundColor3 == Color3.fromRGB(220, 20, 60) or obj.BackgroundColor3 == Color3.fromRGB(46, 204, 113) then
+                    if obj:GetAttribute("RD4X_ThemeCard") or obj.BackgroundColor3 == corAntiga or obj.BackgroundColor3 == Color3.fromRGB(220, 20, 60) or obj.BackgroundColor3 == Color3.fromRGB(46, 204, 113) then
                         obj.BackgroundColor3 = novaCor
                     end
                 elseif obj:IsA("TextLabel") then
@@ -446,7 +453,6 @@ UI.Toggle(Tabs.Config, {
 
 UI.Separator(Tabs.Config)
 
--- Música de fundo, volume e botão mantidos sem mexer
 UI.Toggle(Tabs.Config, {
     Name = "Música de Fundo",
     CurrentValue = true,
@@ -533,8 +539,9 @@ UI.Button(Tabs.Config, {
     Name = "Limpar Notificações",
     Description = "Caso alguma notificação fique presa na tela, use isso para remover",
     Callback = function()
-        if NotifHolder then
-            for _, notif in ipairs(NotifHolder:GetChildren()) do
+        local holder = _G.RD4X_NotifHolder or NotifHolder
+        if holder then
+            for _, notif in ipairs(holder:GetChildren()) do
                 if notif:IsA("Frame") then notif:Destroy() end
             end
         end
@@ -600,7 +607,6 @@ UI.Button(Tabs.Config, {
         end)
     end
 })
-
 
 UI.Paragraph(Tabs.Config, {
     Title = "Sobre",
@@ -918,8 +924,6 @@ Add: RGB Function
 end)
 
 Notify("RD4X Hub", "Interface carregada com sucesso!", 4)
-
-
 
 --------------------------------------------------------------------------------
 -- EFEITO DE CONFETE
