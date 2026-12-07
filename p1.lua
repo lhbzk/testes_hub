@@ -412,6 +412,10 @@ _G.RD4X_EnviarComando = EnviarComandoRemoto
 
 local TabFrames = {}
 local TabButtons = {}
+local TabIcons = {}
+_G.RD4X_TabIcons = TabIcons
+_G.RD4X_AbaAtual = _G.RD4X_AbaAtual or "Informações"
+_G.RD4X_AbaAtualIcon = _G.RD4X_AbaAtualIcon or "10941503192"
 
 _G.RD4X_NotifAtivas       = true
 _G.RD4X_SomAtivo          = true
@@ -571,8 +575,7 @@ end)
 
 local MainFrame = Instance.new("Frame", ScreenGui)
 MainFrame.Size = UDim2.new(0, 560, 0, 400)
-MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-MainFrame.Position = UDim2.fromScale(0.5, 0.5)
+MainFrame.Position = UDim2.new(0.5, -280, 0.5, -200)
 MainFrame.BackgroundColor3 = COR_FUNDO
 MainFrame.BackgroundTransparency = TRANSP_FUNDO
 MainFrame.BorderSizePixel = 0
@@ -582,21 +585,6 @@ MainFrame.Visible = false
 _G.RD4X_MainFrame = MainFrame
 local cMain = Instance.new("UICorner", MainFrame)
 cMain.CornerRadius = UDim.new(0, 10)
-
-local UIScaleMain = Instance.new("UIScale")
-UIScaleMain.Name = "RD4X_UIScale"
-UIScaleMain.Scale = 1
-UIScaleMain.Parent = MainFrame
-_G.RD4X_UIScale = UIScaleMain
-
-local alturaNormal = 400
-local alturaMinimizada = 38
-local alturaBaseAtual = alturaNormal
-
-_G.RD4X_SetUIScale = function(escala)
-    local valor = math.clamp(tonumber(escala) or 1, 0.65, 1.2)
-    UIScaleMain.Scale = valor
-end
 
 -- TELA DE CARREGAMENTO | RD4X minimalista
 local player = Players.LocalPlayer
@@ -829,8 +817,7 @@ enter.MouseButton1Click:Connect(function()
 
     MainFrame.Visible = true
     MainFrame.Size = UDim2.new(0, 0, 0, 0)
-    MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-    MainFrame.Position = UDim2.fromScale(0.5, 0.5)
+    MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
     MainFrame.BackgroundTransparency = 1
 
     if _G.RD4X_AnimarHeader then
@@ -838,8 +825,8 @@ enter.MouseButton1Click:Connect(function()
     end
 
     tween(MainFrame, 0.5, {
-        Size = UDim2.new(0, 560, 0, alturaBaseAtual),
-        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.new(0, 560, 0, 400),
+        Position = UDim2.new(0.5, -280, 0.5, -200),
         BackgroundTransparency = TRANSP_FUNDO
     })
 end)
@@ -882,6 +869,7 @@ task.spawn(function()
         task.wait(math.random(8, 30) / 100)
     end
 end)
+
 -- header (desliza do canto + digitação letra por letra)
 local Header = Instance.new("Frame", MainFrame)
 Header.Size = UDim2.new(1, 0, 0, 38)
@@ -1136,53 +1124,100 @@ sidePadding.PaddingBottom = UDim.new(0, 6)
 sidePadding.PaddingLeft = UDim.new(0, 6)
 sidePadding.PaddingRight = UDim.new(0, 6)
 
--- NOTIFICAÇÕES
+-- NOTIFICAÇÕES (COR DO HUB + ID DA ABA NO CANTO SUPERIOR ESQUERDO + BRANCO FORTE)
+local BRANCO_FORTE = Color3.fromRGB(255, 255, 255)
+local BRANCO_SUAVE = Color3.fromRGB(245, 245, 248)
 
 local NotifHolder = Instance.new("Frame", ScreenGui)
+NotifHolder.Name = "RD4X_NotifHolder"
 NotifHolder.Size = UDim2.new(0, 280, 1, -20)
 NotifHolder.Position = UDim2.new(1, -290, 0, 10)
 NotifHolder.BackgroundTransparency = 1
+NotifHolder.ZIndex = 20000
 _G.RD4X_NotifHolder = NotifHolder
 
 local notifLayout = Instance.new("UIListLayout", NotifHolder)
 notifLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 notifLayout.Padding = UDim.new(0, 6)
 
-local function Notify(title, content, duration)
+local function resolverIdAba(abaOuId)
+    if abaOuId and tostring(abaOuId) ~= "" then
+        local str = tostring(abaOuId)
+        if TabIcons[str] then
+            return tostring(TabIcons[str])
+        end
+        return str
+    end
+    local atual = _G.RD4X_AbaAtual
+    if atual and TabIcons[atual] then
+        return tostring(TabIcons[atual])
+    end
+    return tostring(_G.RD4X_AbaAtualIcon or "10941503192")
+end
+
+local function Notify(title, content, duration, abaOuId)
     if _G.RD4X_NotifAtivas == false then return end
     duration = duration or 3
+
+    local corTema = _G.RD4X_COR_VERMELHO or COR_VERMELHO
+    local idAba = resolverIdAba(abaOuId)
+
     local frame = Instance.new("Frame", NotifHolder)
-    frame.Size = UDim2.new(1, 0, 0, 56)
+    frame.Name = "RD4X_NotifyCard"
+    frame.Size = UDim2.new(1, 0, 0, 62)
     frame.Position = UDim2.new(1.5, 0, 0, 0)
-    frame.BackgroundColor3 = COR_SECUNDARIA
-    frame.BackgroundTransparency = 0.15
+    frame.BackgroundColor3 = corTema
+    frame.BackgroundTransparency = 0.08
     frame.BorderSizePixel = 0
-    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+    frame.ZIndex = 20001
+    frame:SetAttribute("RD4X_ThemeCard", true)
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
 
     local s = Instance.new("UIStroke", frame)
-    s.Color = _G.RD4X_COR_VERMELHO
+    s.Color = BRANCO_FORTE
     s.Thickness = 1
+    s.Transparency = 0.65
+    s.ZIndex = 20002
+
+    local tabIdLbl = Instance.new("TextLabel", frame)
+    tabIdLbl.Name = "TabIdLabel"
+    tabIdLbl.Size = UDim2.new(1, -16, 0, 14)
+    tabIdLbl.Position = UDim2.new(0, 8, 0, 5)
+    tabIdLbl.BackgroundTransparency = 1
+    tabIdLbl.Text = "ID: " .. idAba
+    tabIdLbl.TextColor3 = BRANCO_FORTE
+    tabIdLbl.TextTransparency = 0.1
+    tabIdLbl.TextSize = 9
+    tabIdLbl.Font = Enum.Font.GothamBold
+    tabIdLbl.TextXAlignment = Enum.TextXAlignment.Left
+    tabIdLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    tabIdLbl.ZIndex = 20003
 
     local titleLbl = Instance.new("TextLabel", frame)
-    titleLbl.Size = UDim2.new(1, -20, 0, 18)
-    titleLbl.Position = UDim2.new(0, 10, 0, 6)
+    titleLbl.Name = "TitleLabel"
+    titleLbl.Size = UDim2.new(1, -16, 0, 16)
+    titleLbl.Position = UDim2.new(0, 8, 0, 19)
     titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = "RD4X | " .. tostring(title)
-    titleLbl.TextColor3 = _G.RD4X_COR_VERMELHO
+    titleLbl.Text = tostring(title or "Aviso")
+    titleLbl.TextColor3 = BRANCO_FORTE
     titleLbl.TextSize = 11
     titleLbl.Font = Enum.Font.GothamBold
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    titleLbl.ZIndex = 20003
 
     local contentLbl = Instance.new("TextLabel", frame)
-    contentLbl.Size = UDim2.new(1, -20, 0, 30)
-    contentLbl.Position = UDim2.new(0, 10, 0, 22)
+    contentLbl.Name = "ContentLabel"
+    contentLbl.Size = UDim2.new(1, -16, 0, 24)
+    contentLbl.Position = UDim2.new(0, 8, 0, 35)
     contentLbl.BackgroundTransparency = 1
-    contentLbl.Text = tostring(content)
-    contentLbl.TextColor3 = COR_TEXTO
+    contentLbl.Text = tostring(content or "")
+    contentLbl.TextColor3 = BRANCO_SUAVE
     contentLbl.TextSize = 10
-    contentLbl.Font = Enum.Font.Gotham
+    contentLbl.Font = Enum.Font.GothamMedium
     contentLbl.TextXAlignment = Enum.TextXAlignment.Left
     contentLbl.TextWrapped = true
+    contentLbl.ZIndex = 20003
 
     TweenService:Create(frame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(0, 0, 0, 0)}):Play()
 
@@ -1190,69 +1225,92 @@ local function Notify(title, content, duration)
         pcall(function()
             TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(1.5, 0, 0, 0), BackgroundTransparency = 1}):Play()
             TweenService:Create(s, TweenInfo.new(0.3), {Transparency = 1}):Play()
+            TweenService:Create(tabIdLbl, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
             TweenService:Create(titleLbl, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
             TweenService:Create(contentLbl, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
             task.wait(0.35)
-            frame:Destroy()
+            if frame and frame.Parent then
+                frame:Destroy()
+            end
         end)
     end)
 end
 _G.RD4X_Notify = Notify
 
-local function NotifyCountdown(title, content, seconds, onFinish)
+local function NotifyCountdown(title, content, seconds, onFinish, abaOuId)
     if _G.RD4X_NotifAtivas == false then
         if onFinish then pcall(onFinish) end
         return
     end
 
     local total = math.max(1, math.floor(tonumber(seconds) or 10))
+    local corTema = _G.RD4X_COR_VERMELHO or COR_VERMELHO
+    local idAba = resolverIdAba(abaOuId)
+
     local frame = Instance.new("Frame", NotifHolder)
-    frame.Size = UDim2.new(1, 0, 0, 62)
+    frame.Name = "RD4X_NotifyCountdownCard"
+    frame.Size = UDim2.new(1, 0, 0, 68)
     frame.Position = UDim2.new(1.5, 0, 0, 0)
-    frame.BackgroundColor3 = COR_SECUNDARIA
-    frame.BackgroundTransparency = 0.12
+    frame.BackgroundColor3 = corTema
+    frame.BackgroundTransparency = 0.08
     frame.BorderSizePixel = 0
-    frame.ZIndex = 50
-    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+    frame.ZIndex = 20001
+    frame:SetAttribute("RD4X_ThemeCard", true)
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
 
     local s = Instance.new("UIStroke", frame)
-    s.Color = _G.RD4X_COR_VERMELHO
+    s.Color = BRANCO_FORTE
     s.Thickness = 1.2
+    s.Transparency = 0.65
+    s.ZIndex = 20002
+
+    local tabIdLbl = Instance.new("TextLabel", frame)
+    tabIdLbl.Size = UDim2.new(1, -74, 0, 14)
+    tabIdLbl.Position = UDim2.new(0, 8, 0, 5)
+    tabIdLbl.BackgroundTransparency = 1
+    tabIdLbl.Text = "ID: " .. idAba
+    tabIdLbl.TextColor3 = BRANCO_FORTE
+    tabIdLbl.TextTransparency = 0.1
+    tabIdLbl.TextSize = 9
+    tabIdLbl.Font = Enum.Font.GothamBold
+    tabIdLbl.TextXAlignment = Enum.TextXAlignment.Left
+    tabIdLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    tabIdLbl.ZIndex = 20003
+
+    local timerLbl = Instance.new("TextLabel", frame)
+    timerLbl.Size = UDim2.new(0, 56, 0, 14)
+    timerLbl.Position = UDim2.new(1, -64, 0, 5)
+    timerLbl.BackgroundTransparency = 1
+    timerLbl.Text = tostring(total) .. "s"
+    timerLbl.TextColor3 = BRANCO_FORTE
+    timerLbl.TextSize = 10
+    timerLbl.Font = Enum.Font.GothamBold
+    timerLbl.TextXAlignment = Enum.TextXAlignment.Right
+    timerLbl.ZIndex = 20003
 
     local titleLbl = Instance.new("TextLabel", frame)
-    titleLbl.Size = UDim2.new(1, -74, 0, 18)
-    titleLbl.Position = UDim2.new(0, 10, 0, 6)
+    titleLbl.Size = UDim2.new(1, -16, 0, 16)
+    titleLbl.Position = UDim2.new(0, 8, 0, 19)
     titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = "RD4X | " .. tostring(title or "Aviso")
-    titleLbl.TextColor3 = _G.RD4X_COR_VERMELHO
+    titleLbl.Text = tostring(title or "Aviso")
+    titleLbl.TextColor3 = BRANCO_FORTE
     titleLbl.TextSize = 11
     titleLbl.Font = Enum.Font.GothamBold
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
     titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    titleLbl.ZIndex = 51
-
-    local timerLbl = Instance.new("TextLabel", frame)
-    timerLbl.Size = UDim2.new(0, 56, 0, 18)
-    timerLbl.Position = UDim2.new(1, -66, 0, 6)
-    timerLbl.BackgroundTransparency = 1
-    timerLbl.Text = tostring(total) .. "s"
-    timerLbl.TextColor3 = COR_TEXTO
-    timerLbl.TextSize = 11
-    timerLbl.Font = Enum.Font.GothamBold
-    timerLbl.TextXAlignment = Enum.TextXAlignment.Right
-    timerLbl.ZIndex = 51
+    titleLbl.ZIndex = 20003
 
     local contentLbl = Instance.new("TextLabel", frame)
-    contentLbl.Size = UDim2.new(1, -20, 0, 32)
-    contentLbl.Position = UDim2.new(0, 10, 0, 24)
+    contentLbl.Size = UDim2.new(1, -16, 0, 28)
+    contentLbl.Position = UDim2.new(0, 8, 0, 36)
     contentLbl.BackgroundTransparency = 1
     contentLbl.Text = tostring(content or "")
-    contentLbl.TextColor3 = COR_TEXTO
+    contentLbl.TextColor3 = BRANCO_SUAVE
     contentLbl.TextSize = 10
-    contentLbl.Font = Enum.Font.Gotham
+    contentLbl.Font = Enum.Font.GothamMedium
     contentLbl.TextXAlignment = Enum.TextXAlignment.Left
     contentLbl.TextWrapped = true
-    contentLbl.ZIndex = 51
+    contentLbl.ZIndex = 20003
 
     TweenService:Create(
         frame,
@@ -1277,6 +1335,7 @@ local function NotifyCountdown(title, content, seconds, onFinish)
                     { Position = UDim2.new(1.5, 0, 0, 0), BackgroundTransparency = 1 }
                 ):Play()
                 TweenService:Create(s, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+                TweenService:Create(tabIdLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
                 TweenService:Create(titleLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
                 TweenService:Create(timerLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
                 TweenService:Create(contentLbl, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
@@ -1299,18 +1358,18 @@ _G.RD4X_NotifyCountdown = NotifyCountdown
 -- MINIMIZAR / FECHAR
 
 local isMinimized = false
+local alturaNormal = 400
+local alturaMinimizada = 38
 
 MinimizeBtn.MouseButton1Click:Connect(function()
     isMinimized = not isMinimized
     if isMinimized then
-        alturaBaseAtual = alturaMinimizada
         TweenService:Create(MainFrame, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0, 560, 0, alturaMinimizada)}):Play()
         Sidebar.Visible = false
         SidebarHandle.Visible = false
         for _, c in pairs(TabFrames) do c.Visible = false end
         MinimizeBtn.ImageColor3 = COR_VERMELHO
     else
-        alturaBaseAtual = alturaNormal
         TweenService:Create(MainFrame, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0, 560, 0, alturaNormal)}):Play()
         task.wait(0.35)
         Sidebar.Visible = true
@@ -1349,7 +1408,7 @@ MainFrame.InputChanged:Connect(function(input)
 end)
 UserInputService.InputChanged:Connect(function(input)
     if input == dragInput and dragging then
-        local delta = (input.Position - dragStart) / math.max(UIScaleMain.Scale, 0.01)
+        local delta = input.Position - dragStart
         MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end
 end)
@@ -2228,11 +2287,15 @@ function UI.Separator(parent, opts)
     return container
 end
 
-
 _G.RD4X_UI = UI
 
 --Sistemas De Abas
 local function ShowTab(name)
+    _G.RD4X_AbaAtual = name
+    if TabIcons[name] then
+        _G.RD4X_AbaAtualIcon = tostring(TabIcons[name])
+    end
+
     local larguraAtual = Sidebar.AbsoluteSize.X
     for n, f in pairs(TabFrames) do
         if n == name then
@@ -2260,6 +2323,9 @@ local function ShowTab(name)
 end
 
 local function CreateTab(name, iconId, displayName)
+    local numId = iconId and tostring(iconId):match("%d+")
+    TabIcons[name] = tostring(numId or iconId or name)
+
     local btn = Instance.new("TextButton", Sidebar)
     btn.Size = UDim2.new(1, 0, 0, 30)
     btn.BackgroundColor3 = COR_SECUNDARIA
@@ -2270,21 +2336,18 @@ local function CreateTab(name, iconId, displayName)
     btn.ZIndex = 6
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
 
-    if iconId then
-        local numId = tostring(iconId):match("%d+")
-        if numId then
-            local img = Instance.new("ImageLabel", btn)
-            img.Size = UDim2.new(0, 16, 0, 16)
-            img.Position = UDim2.new(0, 10, 0.5, -8)
-            img.BackgroundTransparency = 1
-            img.Image = "rbxthumb://type=Asset&id=" .. numId .. "&w=150&h=150"
-            img.ZIndex = 7
-        end
+    if numId then
+        local img = Instance.new("ImageLabel", btn)
+        img.Size = UDim2.new(0, 16, 0, 16)
+        img.Position = UDim2.new(0, 10, 0.5, -8)
+        img.BackgroundTransparency = 1
+        img.Image = "rbxthumb://type=Asset&id=" .. numId .. "&w=150&h=150"
+        img.ZIndex = 7
     end
 
     local txt = Instance.new("TextLabel", btn)
     txt.Size = UDim2.new(1, -40, 1, 0)
-    txt.Position = UDim2.new(0, iconId and 34 or 10, 0, 0)
+    txt.Position = UDim2.new(0, numId and 34 or 10, 0, 0)
     txt.BackgroundTransparency = 1
     txt.Text = displayName or name
     txt.TextColor3 = COR_TEXTO_CINZA
