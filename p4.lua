@@ -477,9 +477,22 @@ UI.Separator(Tabs.Config, {
     Icon = "134966548587596"
 })
 UI.InfoBlock(Tabs.Config, {
-    Title = "Transparência | Modo leve",
-    Description = "Interface, entre outros",
+    Title = "Tamanho | Transparência | Modo leve",
+    Description = "Escala proporcional, transparência e desempenho da UI",
     Icon = "134966548587596"
+})
+
+UI.Slider(Tabs.Config, {
+    Name = "Tamanho da Interface",
+    Min = 65,
+    Max = 115,
+    CurrentValue = 100,
+    Suffix = "%",
+    Callback = function(valor)
+        if _G.RD4X_SetUIScale then
+            _G.RD4X_SetUIScale(valor / 100)
+        end
+    end
 })
 
 UI.Input(Tabs.Config, {
