@@ -585,6 +585,57 @@ MainFrame.Visible = false
 _G.RD4X_MainFrame = MainFrame
 local cMain = Instance.new("UICorner", MainFrame)
 cMain.CornerRadius = UDim.new(0, 10)
+-- ============================================================================
+-- AJUSTE DE TAMANHO DA INTERFACE (MÁXIMO 100% DA TELA)
+-- ============================================================================
+local TAMANHO_BASE_X = 560
+local TAMANHO_BASE_Y = 400
+local EscalaInterface = Instance.new("UIScale")
+EscalaInterface.Name = "RD4X_InterfaceScale"
+EscalaInterface.Scale = 1
+EscalaInterface.Parent = MainFrame
+_G.RD4X_InterfaceScale = EscalaInterface
+
+local function calcularEscalaMaxima(escalaDesejada)
+    local cam = Workspace.CurrentCamera or Camera
+    local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+
+    local maxEscalaX = vp.X / math.max(TAMANHO_BASE_X, 1)
+    local maxEscalaY = vp.Y / math.max(TAMANHO_BASE_Y, 1)
+    local limite100Porcento = math.min(maxEscalaX, maxEscalaY, 1)
+
+    local desejada = tonumber(escalaDesejada) or 1
+    return math.clamp(desejada, 0.35, limite100Porcento)
+end
+
+local function aplicarTamanhoInterface(escalaDesejada)
+    local escalaFinal = calcularEscalaMaxima(escalaDesejada)
+    _G.RD4X_EscalaInterface = escalaFinal
+
+    -- Mantém MainFrame sempre centralizado e com tamanho base estável para o UIScale
+    MainFrame.Size = UDim2.fromOffset(TAMANHO_BASE_X, TAMANHO_BASE_Y)
+    MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+    MainFrame.Position = UDim2.fromScale(0.5, 0.5)
+
+    if isMinimized then
+        MainFrame.Size = UDim2.fromOffset(TAMANHO_BASE_X, alturaMinimizada)
+    end
+
+    EscalaInterface.Scale = escalaFinal
+    return escalaFinal
+end
+_G.RD4X_SetEscalaInterface = aplicarTamanhoInterface
+
+-- Reaplica automaticamente se a resolução/orientação da tela mudar (ex: girar celular)
+do
+    local camAtual = Workspace.CurrentCamera or Camera
+    if camAtual then
+        camAtual:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            aplicarTamanhoInterface(_G.RD4X_EscalaInterface or 1)
+        end)
+    end
+end
+
 
 -- TELA DE CARREGAMENTO | RD4X minimalista
 local player = Players.LocalPlayer
