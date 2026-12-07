@@ -491,7 +491,7 @@ UI.InfoBlock(Tabs.Config, {
 UI.Slider(Tabs.Config, {
     Name = "Tamanho da Interface",
     Min = 65,
-    Max = 115,
+    Max = 100,
     CurrentValue = 100,
     Suffix = "%",
     Callback = function(valor)
@@ -853,7 +853,7 @@ Info: Versão beta
 Fix: Menu principal
 Fix: Travamento na execução
 Add: Loader
-Add: Pop-Up de updates.
+Add: Pop-Up de updates
 Add: RGB Function
 
 ]])
