@@ -365,11 +365,13 @@ local NOMES_CORES = {
     "Laranja",
     "Rosa",
     "Turquesa",
+    "Personalizada",
 }
 
 local corDestaqueAnterior = _G.RD4X_COR_VERMELHO or COR_VERMELHO
+local sincronizarPickerHub = nil
 
-local function trocarCorHub(novaCor)
+local function trocarCorHub(novaCor, silenciarNotif, naoSincronizarPicker)
     if not novaCor then return end
     local corAntiga = corDestaqueAnterior
     corDestaqueAnterior = novaCor
@@ -383,6 +385,10 @@ local function trocarCorHub(novaCor)
     if ScreenGui and ScreenGui.Parent then
         for _, obj in ipairs(ScreenGui:GetDescendants()) do
             pcall(function()
+                if obj:GetAttribute("RD4X_IgnoreTheme") then
+                    return
+                end
+
                 -- Mantém o texto das notificações sempre em branco forte
                 if holderNotif and obj:IsDescendantOf(holderNotif) then
                     if obj:IsA("Frame") and obj:GetAttribute("RD4X_ThemeCard") then
@@ -418,11 +424,229 @@ local function trocarCorHub(novaCor)
         strokeBF.Color = novaCor
     end
 
-    Notify("Config", "Cor do hub atualizada!", 2)
+    if not naoSincronizarPicker and sincronizarPickerHub then
+        sincronizarPickerHub(novaCor)
+    end
+
+    if not silenciarNotif then
+        Notify("Config", "Cor do hub atualizada!", 2)
+    end
 end
 
-UI.Dropdown(Tabs.Config, {
-    Name = "Cor do Hub",
+local function criarColorPicker(parent, tituloTexto, corInicial, onChange)
+    local h, s, v = Color3.toHSV(corInicial or Color3.fromRGB(220, 20, 60))
+    local corAtual = Color3.fromHSV(h, s, v)
+
+    local card = Instance.new("Frame", parent)
+    card.Name = "RD4X_ColorPicker"
+    card.Size = UDim2.new(1, -4, 0, 146)
+    card.BackgroundColor3 = COR_SECUNDARIA
+    card.BackgroundTransparency = TRANSP_CARDS
+    card.BorderSizePixel = 0
+    card.ZIndex = 6
+    card:SetAttribute("RD4X_IgnoreTheme", true)
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 6)
+
+    local lblTitulo = Instance.new("TextLabel", card)
+    lblTitulo.Size = UDim2.new(0.55, -10, 0, 20)
+    lblTitulo.Position = UDim2.new(0, 10, 0, 6)
+    lblTitulo.BackgroundTransparency = 1
+    lblTitulo.Text = tituloTexto or "Seletor de Cor"
+    lblTitulo.TextColor3 = COR_TEXTO
+    lblTitulo.TextSize = 10
+    lblTitulo.Font = Enum.Font.GothamBold
+    lblTitulo.TextXAlignment = Enum.TextXAlignment.Left
+    lblTitulo.ZIndex = 7
+
+    local previewBox = Instance.new("Frame", card)
+    previewBox.Size = UDim2.new(0, 20, 0, 16)
+    previewBox.Position = UDim2.new(1, -98, 0, 8)
+    previewBox.BackgroundColor3 = corAtual
+    previewBox.BorderSizePixel = 0
+    previewBox.ZIndex = 7
+    previewBox:SetAttribute("RD4X_IgnoreTheme", true)
+    Instance.new("UICorner", previewBox).CornerRadius = UDim.new(0, 4)
+
+    local previewStroke = Instance.new("UIStroke", previewBox)
+    previewStroke.Color = Color3.fromRGB(255, 255, 255)
+    previewStroke.Thickness = 1
+    previewStroke.Transparency = 0.45
+
+    local hexLabel = Instance.new("TextLabel", card)
+    hexLabel.Size = UDim2.new(0, 70, 0, 20)
+    hexLabel.Position = UDim2.new(1, -74, 0, 6)
+    hexLabel.BackgroundTransparency = 1
+    hexLabel.Text = "#" .. corAtual:ToHex():upper()
+    hexLabel.TextColor3 = COR_TEXTO_CINZA
+    hexLabel.TextSize = 9
+    hexLabel.Font = Enum.Font.GothamBold
+    hexLabel.TextXAlignment = Enum.TextXAlignment.Right
+    hexLabel.ZIndex = 7
+
+    local svBox = Instance.new("TextButton", card)
+    svBox.Size = UDim2.new(1, -44, 0, 106)
+    svBox.Position = UDim2.new(0, 10, 0, 30)
+    svBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+    svBox.BorderSizePixel = 0
+    svBox.Text = ""
+    svBox.AutoButtonColor = false
+    svBox.ClipsDescendants = true
+    svBox.ZIndex = 7
+    svBox:SetAttribute("RD4X_IgnoreTheme", true)
+    Instance.new("UICorner", svBox).CornerRadius = UDim.new(0, 5)
+
+    local satLayer = Instance.new("Frame", svBox)
+    satLayer.Size = UDim2.new(1, 0, 1, 0)
+    satLayer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    satLayer.BorderSizePixel = 0
+    satLayer.ZIndex = 8
+    satLayer:SetAttribute("RD4X_IgnoreTheme", true)
+    local satGrad = Instance.new("UIGradient", satLayer)
+    satGrad.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0),
+        NumberSequenceKeypoint.new(1, 1)
+    })
+
+    local valLayer = Instance.new("Frame", svBox)
+    valLayer.Size = UDim2.new(1, 0, 1, 0)
+    valLayer.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    valLayer.BorderSizePixel = 0
+    valLayer.ZIndex = 9
+    valLayer:SetAttribute("RD4X_IgnoreTheme", true)
+    local valGrad = Instance.new("UIGradient", valLayer)
+    valGrad.Rotation = 90
+    valGrad.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(1, 0)
+    })
+
+    local svCursor = Instance.new("Frame", svBox)
+    svCursor.Size = UDim2.new(0, 10, 0, 10)
+    svCursor.AnchorPoint = Vector2.new(0.5, 0.5)
+    svCursor.Position = UDim2.new(s, 0, 1 - v, 0)
+    svCursor.BackgroundTransparency = 1
+    svCursor.ZIndex = 10
+    Instance.new("UICorner", svCursor).CornerRadius = UDim.new(1, 0)
+    local svCursorStroke = Instance.new("UIStroke", svCursor)
+    svCursorStroke.Color = Color3.fromRGB(255, 255, 255)
+    svCursorStroke.Thickness = 1.5
+
+    local hueBar = Instance.new("TextButton", card)
+    hueBar.Size = UDim2.new(0, 18, 0, 106)
+    hueBar.Position = UDim2.new(1, -28, 0, 30)
+    hueBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    hueBar.BorderSizePixel = 0
+    hueBar.Text = ""
+    hueBar.AutoButtonColor = false
+    hueBar.ZIndex = 7
+    hueBar:SetAttribute("RD4X_IgnoreTheme", true)
+    Instance.new("UICorner", hueBar).CornerRadius = UDim.new(0, 5)
+
+    local hueGrad = Instance.new("UIGradient", hueBar)
+    hueGrad.Rotation = 90
+    hueGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
+        ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
+        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(0, 255, 255)),
+        ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
+        ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 0, 0))
+    })
+
+    local hueCursor = Instance.new("Frame", hueBar)
+    hueCursor.Size = UDim2.new(1, 4, 0, 4)
+    hueCursor.AnchorPoint = Vector2.new(0.5, 0.5)
+    hueCursor.Position = UDim2.new(0.5, 0, h, 0)
+    hueCursor.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    hueCursor.BorderSizePixel = 0
+    hueCursor.ZIndex = 9
+    hueCursor:SetAttribute("RD4X_IgnoreTheme", true)
+    Instance.new("UICorner", hueCursor).CornerRadius = UDim.new(1, 0)
+
+    local function atualizarVisual(dispararCallback)
+        corAtual = Color3.fromHSV(h, s, v)
+        svBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+        svCursor.Position = UDim2.new(s, 0, 1 - v, 0)
+        hueCursor.Position = UDim2.new(0.5, 0, h, 0)
+        previewBox.BackgroundColor3 = corAtual
+        hexLabel.Text = "#" .. corAtual:ToHex():upper()
+
+        if dispararCallback and onChange then
+            pcall(onChange, corAtual)
+        end
+    end
+
+    local arrastandoSV = false
+    local arrastandoHue = false
+
+    local function setScroll(ativo)
+        if parent and parent:IsA("ScrollingFrame") then
+            parent.ScrollingEnabled = ativo
+        end
+    end
+
+    local function atualizarSV(pos)
+        local alphaX = math.clamp((pos.X - svBox.AbsolutePosition.X) / math.max(svBox.AbsoluteSize.X, 1), 0, 1)
+        local alphaY = math.clamp((pos.Y - svBox.AbsolutePosition.Y) / math.max(svBox.AbsoluteSize.Y, 1), 0, 1)
+        s = alphaX
+        v = 1 - alphaY
+        atualizarVisual(true)
+    end
+
+    local function atualizarHue(pos)
+        local alphaY = math.clamp((pos.Y - hueBar.AbsolutePosition.Y) / math.max(hueBar.AbsoluteSize.Y, 1), 0, 1)
+        h = alphaY
+        atualizarVisual(true)
+    end
+
+    svBox.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            arrastandoSV = true
+            setScroll(false)
+            atualizarSV(input.Position)
+        end
+    end)
+
+    hueBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            arrastandoHue = true
+            setScroll(false)
+            atualizarHue(input.Position)
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            if arrastandoSV then
+                atualizarSV(input.Position)
+            elseif arrastandoHue then
+                atualizarHue(input.Position)
+            end
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if arrastandoSV or arrastandoHue then
+                arrastandoSV = false
+                arrastandoHue = false
+                setScroll(true)
+            end
+        end
+    end)
+
+    return {
+        SetColor = function(c)
+            if not c then return end
+            h, s, v = Color3.toHSV(c)
+            atualizarVisual(false)
+        end
+    }
+end
+
+local dropdownCorHub = UI.Dropdown(Tabs.Config, {
+    Name = "Cor do Hub (Predefinidas)",
     Options = NOMES_CORES,
     CurrentOption = {"Vermelho (Padrão)"},
     Callback = function(opt)
@@ -432,6 +656,24 @@ UI.Dropdown(Tabs.Config, {
         end
     end
 })
+
+local pickerCorHub = criarColorPicker(
+    Tabs.Config,
+    "Cor Personalizada do Hub",
+    _G.RD4X_COR_VERMELHO or COR_VERMELHO,
+    function(novaCor)
+        if dropdownCorHub and dropdownCorHub.Set then
+            dropdownCorHub.Set("Personalizada")
+        end
+        trocarCorHub(novaCor, true, true)
+    end
+)
+
+sincronizarPickerHub = function(c)
+    if pickerCorHub and pickerCorHub.SetColor then
+        pickerCorHub.SetColor(c)
+    end
+end
 
 UI.Toggle(Tabs.Config, {
     Name = "Notificações",
@@ -490,13 +732,13 @@ UI.InfoBlock(Tabs.Config, {
 
 UI.Slider(Tabs.Config, {
     Name = "Tamanho da Interface",
-    Min = 65,
+    Min = 35,
     Max = 100,
     CurrentValue = 100,
     Suffix = "%",
     Callback = function(valor)
-        if _G.RD4X_SetUIScale then
-            _G.RD4X_SetUIScale(valor / 100)
+        if _G.RD4X_SetEscalaInterface then
+            _G.RD4X_SetEscalaInterface(valor / 100)
         end
     end
 })
@@ -853,7 +1095,7 @@ Info: Versão beta
 Fix: Menu principal
 Fix: Travamento na execução
 Add: Loader
-Add: Pop-Up de updates
+Add: Pop-Up de updates.
 Add: RGB Function
 
 ]])
