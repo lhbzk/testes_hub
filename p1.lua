@@ -571,7 +571,8 @@ end)
 
 local MainFrame = Instance.new("Frame", ScreenGui)
 MainFrame.Size = UDim2.new(0, 560, 0, 400)
-MainFrame.Position = UDim2.new(0.5, -280, 0.5, -200)
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.Position = UDim2.fromScale(0.5, 0.5)
 MainFrame.BackgroundColor3 = COR_FUNDO
 MainFrame.BackgroundTransparency = TRANSP_FUNDO
 MainFrame.BorderSizePixel = 0
@@ -581,6 +582,21 @@ MainFrame.Visible = false
 _G.RD4X_MainFrame = MainFrame
 local cMain = Instance.new("UICorner", MainFrame)
 cMain.CornerRadius = UDim.new(0, 10)
+
+local UIScaleMain = Instance.new("UIScale")
+UIScaleMain.Name = "RD4X_UIScale"
+UIScaleMain.Scale = 1
+UIScaleMain.Parent = MainFrame
+_G.RD4X_UIScale = UIScaleMain
+
+local alturaNormal = 400
+local alturaMinimizada = 38
+local alturaBaseAtual = alturaNormal
+
+_G.RD4X_SetUIScale = function(escala)
+    local valor = math.clamp(tonumber(escala) or 1, 0.65, 1.2)
+    UIScaleMain.Scale = valor
+end
 
 -- TELA DE CARREGAMENTO | RD4X minimalista
 local player = Players.LocalPlayer
@@ -811,9 +827,10 @@ enter.MouseButton1Click:Connect(function()
 
     if gui.Parent then gui:Destroy() end
 
-        MainFrame.Visible = true
+    MainFrame.Visible = true
     MainFrame.Size = UDim2.new(0, 0, 0, 0)
-    MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+    MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+    MainFrame.Position = UDim2.fromScale(0.5, 0.5)
     MainFrame.BackgroundTransparency = 1
 
     if _G.RD4X_AnimarHeader then
@@ -821,8 +838,8 @@ enter.MouseButton1Click:Connect(function()
     end
 
     tween(MainFrame, 0.5, {
-        Size = UDim2.new(0, 560, 0, 400),
-        Position = UDim2.new(0.5, -280, 0.5, -200),
+        Size = UDim2.new(0, 560, 0, alturaBaseAtual),
+        Position = UDim2.fromScale(0.5, 0.5),
         BackgroundTransparency = TRANSP_FUNDO
     })
 end)
@@ -1282,18 +1299,18 @@ _G.RD4X_NotifyCountdown = NotifyCountdown
 -- MINIMIZAR / FECHAR
 
 local isMinimized = false
-local alturaNormal = 400
-local alturaMinimizada = 38
 
 MinimizeBtn.MouseButton1Click:Connect(function()
     isMinimized = not isMinimized
     if isMinimized then
+        alturaBaseAtual = alturaMinimizada
         TweenService:Create(MainFrame, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0, 560, 0, alturaMinimizada)}):Play()
         Sidebar.Visible = false
         SidebarHandle.Visible = false
         for _, c in pairs(TabFrames) do c.Visible = false end
         MinimizeBtn.ImageColor3 = COR_VERMELHO
     else
+        alturaBaseAtual = alturaNormal
         TweenService:Create(MainFrame, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0, 560, 0, alturaNormal)}):Play()
         task.wait(0.35)
         Sidebar.Visible = true
@@ -1332,7 +1349,7 @@ MainFrame.InputChanged:Connect(function(input)
 end)
 UserInputService.InputChanged:Connect(function(input)
     if input == dragInput and dragging then
-        local delta = input.Position - dragStart
+        local delta = (input.Position - dragStart) / math.max(UIScaleMain.Scale, 0.01)
         MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end
 end)
@@ -1957,7 +1974,6 @@ function UI.Slider(parent, opts)
     valueLbl.TextXAlignment = Enum.TextXAlignment.Right
     valueLbl.ZIndex = 7
 
-    -- Input numérico no final da linha superior (ao lado do valor)
     local numBox = Instance.new("TextBox", container)
     numBox.Size = UDim2.new(0.24, -6, 0, 16)
     numBox.Position = UDim2.new(0.76, 0, 0, 5)
@@ -1997,7 +2013,6 @@ function UI.Slider(parent, opts)
     fill.ZIndex = 8
     Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 
-    -- Formato redondo original (12x12)
     local knob = Instance.new("Frame", track)
     knob.Size = UDim2.new(0, 12, 0, 12)
     knob.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -2586,6 +2601,26 @@ local function processarBloqueioApi(syncData)
             sincronizarBloqueioGlobal(rem, untilUnix)
         end
     end
+
+    local gm = syncData.globalMessage
+    if type(gm) == "table" then
+        local msgId = tostring(gm.id or "")
+        if msgId:sub(1, 10) == "CD_UPDATE_" then
+            local duracao = tonumber(gm.duration) or 6
+            local lockSec = tonumber(gm.lockDuration or gm.blockSeconds) or BLOQUEIO_LAUNCHER_PADRAO
+            local createdUnix = tonumber(gm.createdAtUnix or gm.timestamp or gm.createdAt)
+            local untilUnix = tonumber(gm.untilUnix or gm.expiresAt or gm.lockedUntil)
+
+            if untilUnix and untilUnix > 0 then
+                sincronizarBloqueioGlobal(nil, untilUnix)
+            elseif createdUnix and createdUnix > 0 then
+                local fimEstimado = createdUnix + duracao + lockSec
+                if fimEstimado > os.time() then
+                    sincronizarBloqueioGlobal(nil, fimEstimado)
+                end
+            end
+        end
+    end
 end
 
 local function processarAvisoGlobal(dados)
@@ -2599,35 +2634,28 @@ local function processarAvisoGlobal(dados)
     if texto == "" or msgId == "" or msgId == "0" then return end
 
     local ehUpdate = (tostring(msgId):sub(1, 10) == "CD_UPDATE_")
+    if ehUpdate then
+        local createdUnix = tonumber(dados.createdAtUnix or dados.timestamp or dados.createdAt)
+        local untilUnix = tonumber(dados.untilUnix or dados.expiresAt or dados.lockedUntil)
+        if untilUnix and untilUnix > 0 then
+            sincronizarBloqueioGlobal(nil, untilUnix)
+        elseif createdUnix and createdUnix > 0 then
+            local fimEstimado = createdUnix + duracao + lockSec
+            if fimEstimado > os.time() then
+                sincronizarBloqueioGlobal(nil, fimEstimado)
+            end
+        end
+    end
 
     if _G.RD4X_UltimoAvisoId == msgId then return end
 
     if _G.RD4X_PrimeiroCheckGlobal == nil then
         _G.RD4X_PrimeiroCheckGlobal = true
         _G.RD4X_UltimoAvisoId = msgId
-        if ehUpdate then
-            local createdUnix = tonumber(dados.createdAtUnix or dados.timestamp or dados.createdAt)
-            local untilUnix = tonumber(dados.untilUnix or dados.expiresAt or dados.lockedUntil)
-            local fimContagem = untilUnix or (createdUnix and (createdUnix + duracao))
-            local fimBloqueio = fimContagem and (fimContagem + lockSec) or nil
-
-            if fimBloqueio and fimBloqueio > os.time() then
-                local agora = os.time()
-                if fimContagem and agora < fimContagem then
-                    local restContagem = math.max(1, fimContagem - agora)
-                    pcall(function()
-                        _G.RD4X_NotifyCountdown(titulo, texto, restContagem, function()
-                            sincronizarBloqueioGlobal(lockSec, os.time() + lockSec)
-                            abrirLauncherComBloqueioBrookhaven(lockSec)
-                        end)
-                    end)
-                else
-                    local restBloqueio = math.max(1, fimBloqueio - agora)
-                    pcall(function()
-                        abrirLauncherComBloqueioBrookhaven(restBloqueio)
-                    end)
-                end
-            end
+        if ehUpdate and obterTempoRestanteBloqueioGlobal() > 0 then
+            pcall(function()
+                abrirLauncherComBloqueioBrookhaven(obterTempoRestanteBloqueioGlobal())
+            end)
         end
         return
     end
@@ -2636,7 +2664,6 @@ local function processarAvisoGlobal(dados)
     if ehUpdate then
         pcall(function()
             _G.RD4X_NotifyCountdown(titulo, texto, duracao, function()
-                sincronizarBloqueioGlobal(lockSec, os.time() + lockSec)
                 abrirLauncherComBloqueioBrookhaven(lockSec)
             end)
         end)
@@ -2817,11 +2844,11 @@ if LocalPlayer.UserId == MEU_ID_CREATOR then
                     if ok and (not status or (status >= 200 and status < 300)) then
                         _G.RD4X_PrimeiroCheckGlobal = true
                         _G.RD4X_UltimoAvisoId = payload.id
+                        sincronizarBloqueioGlobal(nil, payload.untilUnix)
                         _G.RD4X_NotifyCountdown(payload.title, payload.message, payload.duration, function()
-                            sincronizarBloqueioGlobal(lockSec, os.time() + lockSec)
                             abrirLauncherComBloqueioBrookhaven(lockSec)
                         end)
-                        Notify("Creator", "Contagem enviada! Bloqueio ativa ao zerar.", 2)
+                        Notify("Creator", "Contagem e bloqueio global enviados!", 2)
                     else
                         Notify("Creator", "Falha ao enviar para a API (" .. tostring(status or "sem resposta") .. ").", 3)
                     end
