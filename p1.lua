@@ -255,61 +255,40 @@ local function fazerHttpGlobal(opcoes)
 end
 
 local function obterHWID()
-    local hwid = nil
+    local funcoes = {
+        gethwid,
+        get_hwid,
+        syn and syn.get_hwid
+    }
 
-    if type(gethwid) == "function" then
-        local ok, res = pcall(gethwid)
-        if ok and res and tostring(res) ~= "" then
-            hwid = tostring(res)
-        end
-    end
-
-    if not hwid and syn and type(syn.gethwid) == "function" then
-        local ok, res = pcall(syn.gethwid)
-        if ok and res and tostring(res) ~= "" then
-            hwid = tostring(res)
-        end
-    end
-
-    if not hwid and fluxus and type(fluxus.gethwid) == "function" then
-        local ok, res = pcall(fluxus.gethwid)
-        if ok and res and tostring(res) ~= "" then
-            hwid = tostring(res)
-        end
-    end
-
-    if not hwid and http_request and type(http_request) == "function" then
-        local ok, res = pcall(function()
-            return http_request({ Url = "https://httpbin.org/headers", Method = "GET" })
-        end)
-        if ok and res and res.Body then
-            local okJson, decoded = pcall(function()
-                return HttpService:JSONDecode(res.Body)
+    for _, fn in ipairs(funcoes) do
+        if type(fn) == "function" then
+            local ok, res = pcall(function()
+                return fn()
             end)
-            if okJson and type(decoded) == "table" and type(decoded.headers) == "table" then
-                for k, v in pairs(decoded.headers) do
-                    local kl = tostring(k):lower()
-                    if kl:find("hwid") or kl:find("fingerprint") or kl:find("identifier") then
-                        hwid = tostring(v)
-                        break
-                    end
+            if ok and res ~= nil then
+                local hwidStr = type(res) == "table" and HttpService:JSONEncode(res) or tostring(res)
+                hwidStr = hwidStr:gsub("^%s+", ""):gsub("%s+$", "")
+                if hwidStr ~= "" then
+                    return hwidStr
                 end
             end
         end
     end
 
-    if not hwid or hwid == "" then
-        hwid = "HWID_FALLBACK_" .. tostring(LocalPlayer.UserId) .. "_" .. tostring(game:GetService("RbxAnalyticsService"):GetClientId())
-    end
+    local clientId = ""
+    pcall(function()
+        clientId = tostring(game:GetService("RbxAnalyticsService"):GetClientId())
+    end)
 
-    return hwid
+    return "HWID_FALLBACK_" .. tostring(LocalPlayer.UserId) .. "_" .. clientId
 end
 
 local HWID_ATUAL = obterHWID()
 _G.RD4X_HWID = HWID_ATUAL
 
 local function normalizarPlano(valor)
-    local p = tostring(valor or ""):upper()
+    local p = tostring(valor or ""):upper():gsub("%s+", "")
     if p == "VIP" or p == "PREMIUM" or p == "FREE" then
         return p
     end
@@ -354,6 +333,7 @@ local function VerificarWhitelist()
         local dados = (type(resposta.data) == "table") and resposta.data or resposta
         local nickJogador = tostring(LocalPlayer.Name):lower()
         local idJogador = tostring(LocalPlayer.UserId)
+        local hwidJogador = tostring(hwidAtual):lower()
 
         local encontradoNaLista = false
         local planoNaLista = nil
@@ -362,28 +342,35 @@ local function VerificarWhitelist()
             resposta.whitelist,
             resposta.users,
             resposta.players,
+            resposta.hwids,
             dados.whitelist,
             dados.users,
-            dados.players
+            dados.players,
+            dados.hwids
         }
 
         for _, lista in ipairs(listasPossiveis) do
             if type(lista) == "table" then
                 for chave, item in pairs(lista) do
                     if type(item) == "string" then
-                        if item:lower() == nickJogador or item == idJogador then
+                        local valLower = item:lower()
+                        if valLower == nickJogador or item == idJogador or valLower == hwidJogador then
                             encontradoNaLista = true
                             break
                         end
                     elseif type(item) == "table" then
                         local itemNick = tostring(item.nick or item.name or item.username or ""):lower()
                         local itemId = tostring(item.userid or item.userId or item.id or "")
-                        if (itemNick ~= "" and itemNick == nickJogador) or (itemId ~= "" and itemId == idJogador) then
+                        local itemHwid = tostring(item.hwid or item.HWID or item.deviceId or ""):lower()
+
+                        if (itemNick ~= "" and itemNick == nickJogador)
+                            or (itemId ~= "" and itemId == idJogador)
+                            or (itemHwid ~= "" and itemHwid == hwidJogador) then
                             encontradoNaLista = true
                             planoNaLista = normalizarPlano(item.plan or item.tier or item.plano or item.role or item.type)
                             break
                         end
-                    elseif type(chave) == "string" and chave:lower() == nickJogador and item then
+                    elseif type(chave) == "string" and (chave:lower() == nickJogador or chave:lower() == hwidJogador) and item then
                         encontradoNaLista = true
                         if type(item) == "string" then
                             planoNaLista = normalizarPlano(item)
@@ -400,8 +387,10 @@ local function VerificarWhitelist()
         local autorizado = (
             resposta.success == true
             or resposta.whitelisted == true
+            or resposta.hwidValid == true
             or dados.success == true
             or dados.whitelisted == true
+            or dados.hwidValid == true
             or encontradoNaLista
         )
 
@@ -3268,7 +3257,6 @@ task.spawn(function()
     until rpText or tentativas >= 60
 
     if not rpText then
-        warn("[RD4X] Auto-name: RE/1RPNam1eTex1t não encontrado após 30s.")
         return
     end
 
