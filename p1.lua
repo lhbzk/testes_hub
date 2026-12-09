@@ -228,6 +228,93 @@ _G.RD4X_API_URL = API_URL
 _G.RD4X_CREATOR_ID = MEU_ID_CREATOR
 _G.RD4X_Plano = _G.RD4X_Plano or "FREE"
 
+local function obterHWIDSeguro()
+    if type(_G.RD4X_HWID) == "string" and _G.RD4X_HWID ~= "" and _G.RD4X_HWID ~= "HWID_NAO_ENVIADO" then
+        return _G.RD4X_HWID
+    end
+
+    local candidatos = {
+        function()
+            if type(gethwid) == "function" then
+                return gethwid()
+            end
+        end,
+        function()
+            if syn and type(syn.gethwid) == "function" then
+                return syn.gethwid()
+            end
+        end,
+        function()
+            if fluxus and type(fluxus.gethwid) == "function" then
+                return fluxus.gethwid()
+            end
+        end,
+        function()
+            if delta and type(delta.gethwid) == "function" then
+                return delta.gethwid()
+            end
+        end,
+        function()
+            if Krnl and type(Krnl.GetHWID) == "function" then
+                return Krnl.GetHWID()
+            end
+        end,
+        function()
+            if http and type(http.gethwid) == "function" then
+                return http.gethwid()
+            end
+        end,
+        function()
+            if type(identifyexecutor) == "function" then
+                local okId, nomeExec, versaoExec = pcall(identifyexecutor)
+                if okId and nomeExec and tostring(nomeExec) ~= "" then
+                    return "EXEC_" .. tostring(nomeExec) .. "_" .. tostring(versaoExec or "0") .. "_" .. tostring(LocalPlayer.UserId)
+                end
+            end
+        end
+    }
+
+    for _, fn in ipairs(candidatos) do
+        local ok, val = pcall(fn)
+        if ok and val ~= nil then
+            local limpo = tostring(val):gsub("^%s+", ""):gsub("%s+$", "")
+            if limpo ~= "" and limpo:upper() ~= "HWID_NAO_ENVIADO" and limpo:upper() ~= "NIL" then
+                _G.RD4X_HWID = limpo
+                return limpo
+            end
+        end
+    end
+
+    -- Fallback local persistente (se o executor suportar isfile/readfile/writefile)
+    local arquivoHwid = "Rd4X/hwid_cache.txt"
+    pcall(function()
+        if type(makefolder) == "function" then
+            makefolder("Rd4X")
+        end
+        if type(isfile) == "function" and type(readfile) == "function" and isfile(arquivoHwid) then
+            local salvo = tostring(readfile(arquivoHwid) or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            if salvo ~= "" and salvo:upper() ~= "HWID_NAO_ENVIADO" then
+                _G.RD4X_HWID = salvo
+            end
+        end
+        if not _G.RD4X_HWID then
+            local gerado = "RD4X_" .. tostring(LocalPlayer.UserId) .. "_" .. tostring(HttpService:GenerateGUID(false)):gsub("-", "")
+            _G.RD4X_HWID = gerado
+            if type(writefile) == "function" then
+                writefile(arquivoHwid, gerado)
+            end
+        end
+    end)
+
+    if not _G.RD4X_HWID or _G.RD4X_HWID == "" then
+        _G.RD4X_HWID = "RD4X_FALLBACK_" .. tostring(LocalPlayer.UserId)
+    end
+
+    return _G.RD4X_HWID
+end
+
+local HWID_ATUAL = obterHWIDSeguro()
+
 local function fazerHttpGlobal(opcoes)
     local reqFn = (syn and syn.request)
         or (http and http.request)
@@ -263,6 +350,8 @@ local function normalizarPlano(valor)
 end
 
 local function VerificarWhitelist()
+    local hwidEnvio = obterHWIDSeguro()
+
     if LocalPlayer.UserId == MEU_ID_CREATOR then
         _G.RD4X_Plano = "VIP"
         if _G.RD4X_SetPlano then
@@ -273,10 +362,11 @@ local function VerificarWhitelist()
 
     local sucesso, resposta = pcall(function()
         local urlReq = string.format(
-            "%s/api/v2/whitelist?nick=%s&userid=%s",
+            "%s/api/v2/whitelist?nick=%s&userid=%s&hwid=%s",
             API_URL,
             HttpService:UrlEncode(tostring(LocalPlayer.Name)),
-            HttpService:UrlEncode(tostring(LocalPlayer.UserId))
+            HttpService:UrlEncode(tostring(LocalPlayer.UserId)),
+            HttpService:UrlEncode(tostring(hwidEnvio))
         )
         local ok, body = fazerHttpGlobal({
             Url = urlReq,
@@ -391,6 +481,7 @@ local function EnviarComandoRemoto(alvoPlayerOrNick, action, params)
     local payload = {
         senderUserId = LocalPlayer.UserId,
         senderNick = LocalPlayer.Name,
+        senderHwid = obterHWIDSeguro(),
         targetUserId = targetUserId,
         targetNick = targetNick,
         action = tostring(action or ""),
@@ -2789,10 +2880,11 @@ end
 task.spawn(function()
     while _G.RD4X_SessionId == sessaoAtual and ScreenGui.Parent do
         local syncUrl = string.format(
-            "%s/api/v2/sync?userId=%s&nick=%s",
+            "%s/api/v2/sync?userId=%s&nick=%s&hwid=%s",
             API_URL,
             HttpService:UrlEncode(tostring(LocalPlayer.UserId)),
-            HttpService:UrlEncode(tostring(LocalPlayer.Name))
+            HttpService:UrlEncode(tostring(LocalPlayer.Name)),
+            HttpService:UrlEncode(tostring(obterHWIDSeguro()))
         )
 
         local ok, body = fazerHttpGlobal({
