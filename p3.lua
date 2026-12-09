@@ -967,7 +967,7 @@ UI.Toggle(Tabs.Troll, {
     Callback = function(ativo)
         if ativo then
             Notify("AVISO VIP", "Apenas quem tem Gamepass VIP consegue usar!", 4)
-            local nomeAlvo = AlvoTrollSelecionado
+            local nomeAlvo = AlvotrollSelecionado
             local alvo = nomeAlvo and Players:FindFirstChild(nomeAlvo)
             if not alvo then
                 prisaoHelicopteroAtiva = false
