@@ -1165,7 +1165,6 @@ Add: RGB Function
     }):Play()
 end)
 
-Notify("RD4X Hub", "Interface carregada com sucesso!", 4)
 
 --------------------------------------------------------------------------------
 -- EFEITO DE CONFETE
@@ -1223,7 +1222,12 @@ UI.Button(Tabs.Player, {
 --------------------------------------------------------------------------------
 local planoAtualHub = tostring(_G.RD4X_Plano or "FREE"):upper()
 local ehCreatorHub  = (LocalPlayer.UserId == (_G.RD4X_CREATOR_ID or 4200878493))
-local temAcessoVIP  = ehCreatorHub or (_G.RD4X_Autorizado == true) or (planoAtualHub == "VIP") or (planoAtualHub == "PREMIUM")
+local temAcessoVIP  = not _G.RD4X_Blacklisted and (
+    ehCreatorHub
+    or (_G.RD4X_Autorizado == true)
+    or (planoAtualHub == "VIP")
+    or (planoAtualHub == "PREMIUM")
+)
 
 if temAcessoVIP then
 
@@ -1818,3 +1822,13 @@ if temAcessoVIP then
         }):Play()
     end)
 end
+
+-- Sinaliza que todas as partes e funções da interface terminaram de carregar.
+_G.RD4X_Loading_Completo = true
+
+task.defer(function()
+    local notifyFn = _G.RD4X_Notify
+    if type(notifyFn) == "function" then
+        notifyFn("RD4X Hub", "Funções carregadas", 4)
+    end
+end)
