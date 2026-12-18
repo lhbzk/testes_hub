@@ -312,9 +312,6 @@ local function limparSessaoCliente()
 end
 
 local function VerificarWhitelist()
-    _G.RD4X_Manutencao = false
-    _G.RD4X_Blacklisted = false
-
     local hwidAtual = obterHWID()
     _G.RD4X_HWID = hwidAtual
 
@@ -357,10 +354,6 @@ local function VerificarWhitelist()
     end)
 
     if sucesso and type(resposta) == "table" then
-        -- Guarda os estados especiais retornados pela API antes da validação de acesso.
-        _G.RD4X_Manutencao = resposta.maintenance == true
-        _G.RD4X_Blacklisted = resposta.blacklisted == true
-
         local respostaUserId = tostring(resposta.userId or "")
         local respostaHwid = tostring(resposta.hwid or "")
         local respostaNonce = tostring(resposta.nonce or "")
@@ -961,14 +954,6 @@ enter.MouseButton1Click:Connect(function()
         Position = UDim2.new(0.5, -280, 0.5, -200),
         BackgroundTransparency = TRANSP_FUNDO
     })
-
-    -- O aviso só aparece quando o launcher termina de fechar e o painel abre.
-    task.delay(0.55, function()
-        local notifyFn = _G.RD4X_Notify
-        if type(notifyFn) == "function" and MainFrame and MainFrame.Parent then
-            notifyFn("RD4X Hub", "Interface carregada", 4)
-        end
-    end)
 end)
 
 -- Bolhas
@@ -1376,33 +1361,6 @@ local function Notify(title, content, duration, abaOuId)
     end)
 end
 _G.RD4X_Notify = Notify
-
--- Avisos do estado da API e do benefício VIP.
-local planoAvisoVIP = tostring(_G.RD4X_Plano or "FREE"):upper()
-local creatorAvisoVIP = LocalPlayer.UserId == (_G.RD4X_CREATOR_ID or 4200878493)
-local beneficioVIPAtivo = not _G.RD4X_Blacklisted and (
-    creatorAvisoVIP
-    or _G.RD4X_Autorizado == true
-    or planoAvisoVIP == "VIP"
-    or planoAvisoVIP == "PREMIUM"
-)
-_G.RD4X_BeneficioVIP = beneficioVIPAtivo
-
-task.spawn(function()
-    task.wait(0.2)
-
-    if _G.RD4X_Manutencao then
-        Notify("RD4X Hub", "Manutenção em andamento", 4)
-        task.wait(0.35)
-    end
-
-    if _G.RD4X_Blacklisted then
-        Notify("Blacklist", "Você está na blacklist, portanto, seu painel não foi ativo.", 5)
-        task.wait(0.35)
-    end
-
-    Notify("RD4X Hub", beneficioVIPAtivo and "Benefício Vip On" or "Benefício Vip Off", 3)
-end)
 
 local function NotifyCountdown(title, content, seconds, onFinish, abaOuId)
     if _G.RD4X_NotifAtivas == false then
