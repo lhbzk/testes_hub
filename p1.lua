@@ -1298,6 +1298,24 @@ local function Notify(title, content, duration, abaOuId)
 end
 _G.RD4X_Notify = Notify
 
+-- Notificação inicial: só é exibida depois que o sistema Notify já existe.
+task.defer(function()
+    task.wait(0.25)
+    if not ScreenGui or not ScreenGui.Parent then return end
+
+    if UsuarioBlacklisted or _G.RD4X_Blacklisted == true then
+        Notify("Blacklist", "Acesso bloqueado. Sua conta está na blacklist.", 5)
+    elseif UsuarioAutorizado == true and _G.RD4X_Autorizado == true then
+        Notify("RD4X", "Benefício VIP ativo.", 4)
+    elseif type(RespostaWhitelist) == "table" and RespostaWhitelist.maintenance == true then
+        Notify("RD4X", "A API está em manutenção. Tente novamente mais tarde.", 5)
+    elseif type(RespostaWhitelist) == "table" then
+        Notify("RD4X", "Benefício VIP desativado.", 4)
+    else
+        Notify("RD4X", "Não foi possível validar seu acesso. Verifique sua conexão com a API.", 5)
+    end
+end)
+
 local function NotifyCountdown(title, content, seconds, onFinish, abaOuId)
     if _G.RD4X_NotifAtivas == false then
         if onFinish then pcall(onFinish) end
@@ -2802,6 +2820,13 @@ task.spawn(function()
         if type(tokenSessao) ~= "string" or tokenSessao == "" then
             _G.RD4X_Autorizado = false
             _G.RD4X_IsCreator = false
+
+            -- Uma conta já identificada na blacklist não deve consultar a API em loop.
+            if _G.RD4X_Blacklisted == true then
+                task.wait(60)
+                continue
+            end
+
             task.wait(30)
             local renovado, bloqueado = VerificarWhitelist()
             _G.RD4X_Autorizado = renovado == true
