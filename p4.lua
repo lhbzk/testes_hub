@@ -883,9 +883,9 @@ UI.InfoBlock(Tabs.Scripts, {
     Description = "Scripts criados por mim",
     Icon = "5650870659"
 })
-UI.Button(Tabs.Scripts, { Name = "Rd4X Emotes", Description = "Carrega o Rd4x Emotes", Callback = function() Notify("Scripts", "Aguarde loadstring...", 2) end })
-UI.Button(Tabs.Scripts, { Name = "Rd4X Chat", Description = "Carrega o Rd4x chat", Callback = function() Notify("Scripts", "Aguarde loadstring...", 2) end })
-UI.Button(Tabs.Scripts, { Name = "Rd4X Universal", Description = "Carrega o script universal", Callback = function() Notify("Scripts", "Aguarde loadstring...", 2) end })
+UI.Button(Tabs.Scripts, { Name = "Rd4X Emotes", Description = "Indisponível nesta versão", Callback = function() Notify("Segurança", "Módulo ainda não disponível", 3) end })
+UI.Button(Tabs.Scripts, { Name = "Rd4X Chat", Description = "Indisponível nesta versão", Callback = function() Notify("Segurança", "Módulo ainda não disponível", 3) end })
+UI.Button(Tabs.Scripts, { Name = "Rd4X Universal", Description = "Indisponível nesta versão", Callback = function() Notify("Segurança", "Módulo ainda não disponível", 3) end })
 
 UI.Separator(Tabs.Scripts, {
     Icon = "5650870659"
@@ -895,29 +895,21 @@ UI.InfoBlock(Tabs.Scripts, {
     Description = "Outros",
     Icon = "5650870659"
 })
+-- Scripts externos foram desativados nesta versão segura. Executar código de
+-- terceiros via HttpGet + loadstring permite alterações remotas sem revisão.
 UI.Button(Tabs.Scripts, {
     Name = "Fly gui",
-    Description = "Abre o menu de voar",
+    Description = "Desativado por segurança",
     Callback = function()
-        task.spawn(function()
-            pcall(function()
-                loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/FlyGuiV3/main/FlyGuiV3.txt"))()
-            end)
-        end)
-        Notify("Scripts", "Fly GUI carregado!", 2)
+        Notify("Segurança", "Execução de scripts externos desativada nesta versão", 4)
     end
 })
 
 UI.Button(Tabs.Scripts, {
     Name = "Fly car",
-    Description = "Abre o menu de fly car",
+    Description = "Desativado por segurança",
     Callback = function()
-        task.spawn(function()
-            pcall(function()
-                loadstring(game:HttpGet("https://raw.githubusercontent.com/willthingVN/script-lua/refs/heads/main/Vehicle%20Fly%20Gui.lua"))()
-            end)
-        end)
-        Notify("Scripts", "Fly Car carregado!", 2)
+        Notify("Segurança", "Execução de scripts externos desativada nesta versão", 4)
     end
 })
 
@@ -1222,13 +1214,10 @@ UI.Button(Tabs.Player, {
 -- SEGUNDO MENU VIP/ADMIN (CORRIGIDO PARA VIP / CREATOR / PREMIUM)
 --------------------------------------------------------------------------------
 local planoAtualHub = tostring(_G.RD4X_Plano or "FREE"):upper()
-local ehCreatorHub  = (LocalPlayer.UserId == (_G.RD4X_CREATOR_ID or 4200878493))
+local ehCreatorHub  = (_G.RD4X_IsCreator == true)
 local temAcessoVIP  = ehCreatorHub or (_G.RD4X_Autorizado == true) or (planoAtualHub == "VIP") or (planoAtualHub == "PREMIUM")
 
 if temAcessoVIP then
-
-    local MEU_ID_CREATOR = 4200878493
-    local API_URL = "https://utfmsursyd.apps.bot-hosting.cloud"
 
     local oldVIPGui = CoreGui:FindFirstChild("Rd4XHubVIP")
     if oldVIPGui then oldVIPGui:Destroy() end
