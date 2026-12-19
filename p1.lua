@@ -222,11 +222,12 @@ local function DefinirParentGui(gui)
     error("[RD4X] Não foi possível definir o parent da interface")
 end
 
-local MEU_ID_CREATOR = 4200878493
 local API_URL = "https://utfmsursyd.apps.bot-hosting.cloud"
 _G.RD4X_API_URL = API_URL
-_G.RD4X_CREATOR_ID = MEU_ID_CREATOR
 _G.RD4X_Plano = _G.RD4X_Plano or "FREE"
+_G.RD4X_SessionToken = nil
+_G.RD4X_IsCreator = false
+_G.RD4X_Blacklisted = false
 
 local function fazerHttpGlobal(opcoes)
     local reqFn = (syn and syn.request)
@@ -263,15 +264,11 @@ local function obterHWID()
 
     for _, fn in ipairs(funcoes) do
         if type(fn) == "function" then
-            local ok, res = pcall(function()
-                return fn()
-            end)
+            local ok, res = pcall(function() return fn() end)
             if ok and res ~= nil then
                 local hwidStr = type(res) == "table" and HttpService:JSONEncode(res) or tostring(res)
                 hwidStr = hwidStr:gsub("^%s+", ""):gsub("%s+$", "")
-                if hwidStr ~= "" then
-                    return hwidStr
-                end
+                if hwidStr ~= "" then return hwidStr end
             end
         end
     end
@@ -280,7 +277,6 @@ local function obterHWID()
     pcall(function()
         clientId = tostring(game:GetService("RbxAnalyticsService"):GetClientId())
     end)
-
     return "HWID_FALLBACK_" .. tostring(LocalPlayer.UserId) .. "_" .. clientId
 end
 
@@ -289,155 +285,98 @@ _G.RD4X_HWID = HWID_ATUAL
 
 local function normalizarPlano(valor)
     local p = tostring(valor or ""):upper():gsub("%s+", "")
-    if p == "VIP" or p == "PREMIUM" or p == "FREE" or p == "BOOSTER" then
+    if p == "VIP" or p == "PREMIUM" or p == "BOOSTER" or p == "FREE" then
         return p
     end
     return nil
-end
-
-local function gerarNonceCliente()
-    local ok, nonce = pcall(function()
-        return HttpService:GenerateGUID(false)
-    end)
-    if ok and type(nonce) == "string" and nonce ~= "" then
-        return nonce:gsub("%-", "")
-    end
-    return tostring(math.floor(os.clock() * 1000000)) .. tostring(math.random(100000, 999999))
-end
-
-local function limparSessaoCliente()
-    _G.RD4X_SessionToken = nil
-    _G.RD4X_SessaoRenovarEm = 0
-    _G.RD4X_SessaoValida = false
 end
 
 local function VerificarWhitelist()
     local hwidAtual = obterHWID()
     _G.RD4X_HWID = hwidAtual
 
-    limparSessaoCliente()
+    local nonce = HttpService:GenerateGUID(false)
+    local payload = {
+        userId = tostring(LocalPlayer.UserId),
+        nick = tostring(LocalPlayer.Name),
+        hwid = tostring(hwidAtual),
+        nonce = nonce
+    }
 
-    local nonce = gerarNonceCliente()
-    local userId = tostring(LocalPlayer.UserId)
-    local nick = tostring(LocalPlayer.Name)
-
-    local sucesso, resposta = pcall(function()
-        local payload = {
-            nick = nick,
-            userId = userId,
-            hwid = tostring(hwidAtual),
-            nonce = nonce
-        }
-
-        local ok, body, status = fazerHttpGlobal({
+    local sucesso, resposta, status = pcall(function()
+        local ok, body, code = fazerHttpGlobal({
             Url = API_URL .. "/api/v2/whitelist",
             Method = "POST",
             Headers = {
                 ["Accept"] = "application/json",
                 ["Content-Type"] = "application/json",
-                ["x-roblox-userid"] = userId,
-                ["x-roblox-nick"] = nick,
+                ["x-roblox-userid"] = tostring(LocalPlayer.UserId),
+                ["x-roblox-nick"] = tostring(LocalPlayer.Name),
                 ["x-hwid"] = tostring(hwidAtual),
                 ["x-client-nonce"] = nonce
             },
             Body = HttpService:JSONEncode(payload)
         })
-
-        if not ok or not body or body == "" then
-            return nil
-        end
-        if status and (status < 200 or status >= 300) then
-            return nil
-        end
-
-        return HttpService:JSONDecode(body)
+        if not ok or not body or body == "" then return nil, code end
+        return HttpService:JSONDecode(body), code
     end)
 
-    if sucesso and type(resposta) == "table" then
-        local respostaUserId = tostring(resposta.userId or "")
-        local respostaHwid = tostring(resposta.hwid or "")
-        local respostaNonce = tostring(resposta.nonce or "")
-        local respostaTs = tonumber(resposta.ts)
-        local assinatura = tostring(resposta.sig or "")
-        local token = tostring(resposta.sessionToken or "")
+    -- Fail-closed: uma resposta fora de 2xx, sem nonce correspondente ou
+    -- para outra identidade nunca pode conceder acesso.
+    local respostaValida = sucesso
+        and type(resposta) == "table"
+        and type(status) == "number"
+        and status >= 200 and status < 300
+        and tostring(resposta.nonce or "") == nonce
+        and tostring(resposta.userId or "") == tostring(LocalPlayer.UserId)
+        and tostring(resposta.hwid or "") == tostring(hwidAtual)
 
-        -- Confere identidade, nonce, formato e frescor da resposta.
-        -- O HMAC da resposta não é validado localmente: o segredo não pode
-        -- ser distribuído no cliente. O servidor valida o sessionToken nas rotas protegidas.
-        local agoraMs = DateTime.now().UnixTimestampMillis
-        local respostaRecente = respostaTs ~= nil and math.abs(agoraMs - respostaTs) <= 300000
-        local assinaturaBemFormada = #assinatura == 64 and assinatura:match("^[A-Fa-f0-9]+$") ~= nil
-        local tokenBemFormado = #token <= 4096 and token:match("^[A-Za-z0-9_-]+%.[A-Fa-f0-9]+$") ~= nil
+    if respostaValida then
+        _G.RD4X_Blacklisted = resposta.blacklisted == true
+        if _G.RD4X_Blacklisted then
+            _G.RD4X_SessionToken = nil
+            _G.RD4X_IsCreator = false
+            _G.RD4X_Plano = "FREE"
+            _G.RD4X_Autorizado = false
+            return false, true, resposta
+        end
 
-        local respostaValida =
-            resposta.success == true
-            and resposta.whitelisted == true
-            and respostaUserId == userId
-            and respostaHwid == tostring(hwidAtual)
-            and respostaNonce == nonce
-            and respostaRecente
-            and assinaturaBemFormada
-            and tokenBemFormado
+        if resposta.maintenance == true then
+            _G.RD4X_SessionToken = nil
+            _G.RD4X_IsCreator = false
+            _G.RD4X_Plano = "FREE"
+            _G.RD4X_Autorizado = false
+            return false, false, resposta
+        end
 
-        if respostaValida then
-            local planoDetectado = normalizarPlano(
-                resposta.plan or resposta.tier or resposta.plano or resposta.role
-            ) or "VIP"
+        local autorizado = resposta.success == true and resposta.whitelisted == true
+        local plano = normalizarPlano(resposta.plan or resposta.plano or resposta.tier) or "FREE"
+        local token = type(resposta.sessionToken) == "string" and resposta.sessionToken or nil
+        local creator = tostring(resposta.role or ""):lower() == "dono"
 
+        if autorizado and token and token ~= "" then
             _G.RD4X_SessionToken = token
-            _G.RD4X_SessaoRenovarEm = os.clock() + (10 * 60)
-            _G.RD4X_SessaoValida = true
-            _G.RD4X_Plano = planoDetectado
-
+            _G.RD4X_IsCreator = creator
+            _G.RD4X_Plano = creator and "VIP" or plano
+            _G.RD4X_Autorizado = true
             if _G.RD4X_SetPlano then
-                _G.RD4X_SetPlano(planoDetectado)
+                _G.RD4X_SetPlano(_G.RD4X_Plano)
             end
-            return true
+            return true, false, resposta
         end
     end
 
-    limparSessaoCliente()
+    _G.RD4X_SessionToken = nil
+    _G.RD4X_IsCreator = false
     _G.RD4X_Plano = "FREE"
-    if _G.RD4X_SetPlano then
-        _G.RD4X_SetPlano("FREE")
-    end
-    return false
+    _G.RD4X_Autorizado = false
+    if _G.RD4X_SetPlano then _G.RD4X_SetPlano("FREE") end
+    return false, false, type(resposta) == "table" and resposta or nil
 end
 
-local UsuarioAutorizado = VerificarWhitelist()
+local UsuarioAutorizado, UsuarioBlacklisted, RespostaWhitelist = VerificarWhitelist()
 _G.RD4X_Autorizado = UsuarioAutorizado
-
-local execucaoRegistrada = false
-
-local function RegistrarExecucao()
-    local sessionToken = tostring(_G.RD4X_SessionToken or "")
-    if execucaoRegistrada or not _G.RD4X_Autorizado or sessionToken == "" then
-        return false
-    end
-
-    local ok, _, status = fazerHttpGlobal({
-        Url = API_URL .. "/api/v2/execucoes",
-        Method = "POST",
-        Headers = {
-            ["Content-Type"] = "application/json",
-            ["x-session-token"] = sessionToken
-        },
-        Body = HttpService:JSONEncode({
-            jogo = "Brookhaven",
-            placeId = game.PlaceId
-        })
-    })
-
-    local registrado = ok and (not status or (status >= 200 and status < 300))
-    if registrado then
-        execucaoRegistrada = true
-    end
-    return registrado
-end
-
-if UsuarioAutorizado then
-    task.spawn(RegistrarExecucao)
-end
+_G.RD4X_Blacklisted = UsuarioBlacklisted
 
 local function EnviarComandoRemoto(alvoPlayerOrNick, action, params)
     local targetUserId = nil
@@ -458,12 +397,9 @@ local function EnviarComandoRemoto(alvoPlayerOrNick, action, params)
         return false
     end
 
-    local sessionToken = tostring(_G.RD4X_SessionToken or "")
-    if sessionToken == "" then
-        return false
-    end
-
     local payload = {
+        senderUserId = LocalPlayer.UserId,
+        senderNick = LocalPlayer.Name,
         targetUserId = targetUserId,
         targetNick = targetNick,
         action = tostring(action or ""),
@@ -475,7 +411,7 @@ local function EnviarComandoRemoto(alvoPlayerOrNick, action, params)
         Method = "POST",
         Headers = {
             ["Content-Type"] = "application/json",
-            ["x-session-token"] = sessionToken
+            ["x-session-token"] = tostring(_G.RD4X_SessionToken or "")
         },
         Body = HttpService:JSONEncode(payload)
     })
@@ -2766,11 +2702,11 @@ local function abrirLauncherComBloqueioBrookhaven(segundosBloqueio)
         end
     end
 
-    task.spawn(function()
-        pcall(function()
-            loadstring(game:HttpGet("https://raw.githubusercontent.com/lhbzk/rd4x-server/refs/heads/main/inicializador_rd4x.lua"))()
-        end)
-    end)
+    -- Não baixa nem executa código remoto automaticamente. Reexecute o loader
+    -- oficial manualmente após confirmar a versão publicada pelo desenvolvedor.
+    if type(_G.RD4X_Notify) == "function" then
+        _G.RD4X_Notify("RD4X", "Reexecute o loader oficial para reabrir a interface", 4)
+    end
 end
 
 local function processarBloqueioApi(syncData)
@@ -2859,39 +2795,46 @@ local function processarAvisoGlobal(dados)
     end
 end
 
--- Loop único autenticado: renova a sessão antes do vencimento e consulta o sync com token.
+-- Loop único em background: recebe aviso global + bloqueio global + comandos remotos em 1 requisição
 task.spawn(function()
     while _G.RD4X_SessionId == sessaoAtual and ScreenGui.Parent do
-        local sessionToken = tostring(_G.RD4X_SessionToken or "")
-        local renovarEm = tonumber(_G.RD4X_SessaoRenovarEm) or 0
-
-        if sessionToken == "" or os.clock() >= renovarEm then
-            local renovado = VerificarWhitelist()
-            _G.RD4X_Autorizado = renovado
-            sessionToken = tostring(_G.RD4X_SessionToken or "")
-            if not renovado or sessionToken == "" then
-                task.wait(10)
-                continue
-            end
-            task.spawn(RegistrarExecucao)
+        local tokenSessao = _G.RD4X_SessionToken
+        if type(tokenSessao) ~= "string" or tokenSessao == "" then
+            _G.RD4X_Autorizado = false
+            _G.RD4X_IsCreator = false
+            task.wait(30)
+            local renovado, bloqueado = VerificarWhitelist()
+            _G.RD4X_Autorizado = renovado == true
+            _G.RD4X_Blacklisted = bloqueado == true
+            task.wait(5)
+            continue
         end
 
-        local ok, body, status = fazerHttpGlobal({
-            Url = API_URL .. "/api/v2/sync",
+        local syncUrl = API_URL .. "/api/v2/sync"
+        local ok, body, syncStatus = fazerHttpGlobal({
+            Url = syncUrl,
             Method = "GET",
             Headers = {
                 ["Accept"] = "application/json",
-                ["x-session-token"] = sessionToken
+                ["x-session-token"] = tokenSessao
             }
         })
 
-        if not ok or (status and (status == 401 or status == 403)) then
-            limparSessaoCliente()
-        elseif ok and body and body ~= "" then
+        if syncStatus == 401 or syncStatus == 403 then
+            -- Sessão expirada/revogada: tenta renovar pela rota oficial de whitelist.
+            _G.RD4X_SessionToken = nil
+            _G.RD4X_IsCreator = false
+            _G.RD4X_Autorizado = false
+            local renovado, bloqueado = VerificarWhitelist()
+            _G.RD4X_Autorizado = renovado == true
+            _G.RD4X_Blacklisted = bloqueado == true
+        end
+
+        if ok and type(syncStatus) == "number" and syncStatus >= 200 and syncStatus < 300 and body and body ~= "" then
             local okJson, parsed = pcall(function()
                 return HttpService:JSONDecode(body)
             end)
-            if okJson and type(parsed) == "table" and parsed.success == true and type(parsed.data) == "table" then
+            if okJson and type(parsed) == "table" and parsed.success and type(parsed.data) == "table" then
                 processarBloqueioApi(parsed.data)
                 processarAvisoGlobal(parsed.data.globalMessage)
 
@@ -2908,7 +2851,7 @@ task.spawn(function()
 end)
 
 -- ABA EXCLUSIVA QUE SÓ APARECE SE O USERID FOR O MEU_ID_CREATOR
-if LocalPlayer.UserId == MEU_ID_CREATOR then
+if _G.RD4X_IsCreator == true then
     Tabs.Creator = CreateTab("Creator", "10941503192")
 
     UI.InfoBlock(Tabs.Creator, {
@@ -3302,7 +3245,7 @@ task.spawn(function()
     task.wait(0.5)
 
     local nomeFinal
-    if LocalPlayer.UserId == MEU_ID_CREATOR then
+    if _G.RD4X_IsCreator == true then
         nomeFinal = "🇧🇷 Rd4X Creator◾"
     else
         nomeFinal = "🇧🇷 Rd4X User◾"
